@@ -1,0 +1,3238 @@
+{
+  "dataset": "debug.csv",
+  "rowCount": 100,
+  "cases": {
+    "contingency_2x2": {
+      "analysis": "ContingencyTables",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "byIntervalEta": false,
+        "chiSquared": true,
+        "chiSquaredContinuityCorrection": true,
+        "cochranAndMantel": false,
+        "columnOrder": "ascending",
+        "columns": [
+          "facExperim"
+        ],
+        "contingencyCoefficient": true,
+        "counts": "",
+        "countsExpected": true,
+        "countsHiddenSmallCounts": false,
+        "countsHiddenSmallCountsThreshold": 5,
+        "countsObserved": true,
+        "gamma": true,
+        "kendallsTauB": true,
+        "kendallsTauC": false,
+        "lambda": false,
+        "layers": [],
+        "likelihoodRatio": true,
+        "marginShowTotals": true,
+        "oddsRatio": true,
+        "oddsRatioAlternative": "twoSided",
+        "oddsRatioAsLogOdds": true,
+        "oddsRatioCiLevel": 0.95,
+        "percentagesColumn": true,
+        "percentagesRow": true,
+        "percentagesTotal": true,
+        "phiAndCramersV": true,
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "residualsPearson": false,
+        "residualsStandardized": false,
+        "residualsUnstandardized": false,
+        "rowOrder": "ascending",
+        "rows": [
+          "facGender"
+        ],
+        "somersD": false,
+        "testOddsRatioEquals": 1,
+        "uncertaintyCoefficient": false,
+        "vovkSellke": true,
+        "zTestAdjustedPValues": false,
+        "zTestColumnComparison": false
+      },
+      "tables": {
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabChisq": {
+          "title": "Chi-Squared Tests",
+          "columns": [
+            {
+              "name": "type[chiSquared]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[chiSquared]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "df[chiSquared]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[chiSquared]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[chiSquared]",
+              "title": "VS-MPR*",
+              "type": "number"
+            },
+            {
+              "name": "type[chiSquared-cc]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[chiSquared-cc]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "df[chiSquared-cc]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[chiSquared-cc]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[chiSquared-cc]",
+              "title": "VS-MPR*",
+              "type": "number"
+            },
+            {
+              "name": "type[likelihood]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[likelihood]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "df[likelihood]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[likelihood]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[likelihood]",
+              "title": "VS-MPR*",
+              "type": "number"
+            },
+            {
+              "name": "type[N]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[N]",
+              "title": "Value",
+              "type": "integer"
+            },
+            {
+              "name": "df[N]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[N]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[N]",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "MPR[N]": "",
+              "MPR[chiSquared-cc]": 1.24931100689,
+              "MPR[chiSquared]": 1.518187536174,
+              "MPR[likelihood]": 1.524008809979,
+              "df[N]": "",
+              "df[chiSquared-cc]": 1,
+              "df[chiSquared]": 1,
+              "df[likelihood]": 1,
+              "p[N]": "",
+              "p[chiSquared-cc]": 0.1615133184675,
+              "p[chiSquared]": 0.1095985833991,
+              "p[likelihood]": 0.1088364286072,
+              "type[N]": "N",
+              "type[chiSquared-cc]": "Χ² continuity correction",
+              "type[chiSquared]": "Χ²",
+              "type[likelihood]": "Likelihood ratio",
+              "value[N]": 100,
+              "value[chiSquared-cc]": 1.96,
+              "value[chiSquared]": 2.56,
+              "value[likelihood]": 2.571036073558
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabGamma": {
+          "title": "Ordinal Gamma",
+          "columns": [
+            {
+              "name": "value[gammaCoef]",
+              "title": "Gamma",
+              "type": "number"
+            },
+            {
+              "name": "Sigma[gammaCoef]",
+              "title": "Standard Error",
+              "type": "number"
+            },
+            {
+              "name": "low[gammaCoef]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "up[gammaCoef]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            }
+          ],
+          "rows": [
+            {
+              "Sigma[gammaCoef]": 0.1828857569872,
+              "low[gammaCoef]": -0.04643701648101,
+              "up[gammaCoef]": 0.6704619774794,
+              "value[gammaCoef]": 0.3120124804992
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabKendallTau": {
+          "title": "Kendall's Tau",
+          "columns": [
+            {
+              "name": "value[kTauB]",
+              "title": "Kendall's Tau-b ",
+              "type": "number"
+            },
+            {
+              "name": "statistic[kTauB]",
+              "title": "Z",
+              "type": "number"
+            },
+            {
+              "name": "p[kTauB]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[kTauB]",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "MPR[kTauB]": 1.504812176651,
+              "p[kTauB]": 0.111389221081,
+              "statistic[kTauB]": 1.591979899371,
+              "value[kTauB]": 0.16
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabLogOdds": {
+          "title": "Log Odds Ratio",
+          "columns": [
+            {
+              "name": "type[oddsRatio]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[oddsRatio]",
+              "title": "Estimate",
+              "type": "number"
+            },
+            {
+              "name": "low[oddsRatio]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "up[oddsRatio]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "p[oddsRatio]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "type[FisherTest]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[FisherTest]",
+              "title": "Estimate",
+              "type": "number"
+            },
+            {
+              "name": "low[FisherTest]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "up[FisherTest]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "p[FisherTest]",
+              "title": "p",
+              "type": "pvalue"
+            }
+          ],
+          "rows": [
+            {
+              "low[FisherTest]": -0.2210703463102,
+              "low[oddsRatio]": -0.1486707017767,
+              "p[FisherTest]": 0.1612011522988,
+              "p[oddsRatio]": "",
+              "type[FisherTest]": "Fisher's exact test ",
+              "type[oddsRatio]": "Log Odds Ratio",
+              "up[FisherTest]": 1.516280426627,
+              "up[oddsRatio]": 1.439764270829,
+              "value[FisherTest]": 0.6389873885297,
+              "value[oddsRatio]": 0.6455467845261
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabMain": {
+          "title": "Contingency Tables",
+          "columns": [
+            {
+              "name": "facGender",
+              "title": "facGender",
+              "type": "string"
+            },
+            {
+              "name": "type[counts]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[expected]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[row.proportions]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[col.proportions]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[total.proportions]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "control[counts]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[expected]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[row.proportions]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[col.proportions]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[total.proportions]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[counts]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[expected]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[row.proportions]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[col.proportions]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[total.proportions]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "total[counts]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[expected]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[row.proportions]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[col.proportions]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[total.proportions]",
+              "title": "Total",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "control[col.proportions]": 0.58,
+              "control[counts]": 29,
+              "control[expected]": 25,
+              "control[row.proportions]": 0.58,
+              "control[total.proportions]": 0.29,
+              "experimental[col.proportions]": 0.42,
+              "experimental[counts]": 21,
+              "experimental[expected]": 25,
+              "experimental[row.proportions]": 0.42,
+              "experimental[total.proportions]": 0.21,
+              "facGender": "f",
+              "total[col.proportions]": 0.5,
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "total[row.proportions]": 1,
+              "total[total.proportions]": 0.5,
+              "type[col.proportions]": " % within column",
+              "type[counts]": "Count",
+              "type[expected]": "Expected count",
+              "type[row.proportions]": " % within row",
+              "type[total.proportions]": " % of total"
+            },
+            {
+              "control[col.proportions]": 0.42,
+              "control[counts]": 21,
+              "control[expected]": 25,
+              "control[row.proportions]": 0.42,
+              "control[total.proportions]": 0.21,
+              "experimental[col.proportions]": 0.58,
+              "experimental[counts]": 29,
+              "experimental[expected]": 25,
+              "experimental[row.proportions]": 0.58,
+              "experimental[total.proportions]": 0.29,
+              "facGender": "m",
+              "total[col.proportions]": 0.5,
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "total[row.proportions]": 1,
+              "total[total.proportions]": 0.5,
+              "type[col.proportions]": " % within column",
+              "type[counts]": "Count",
+              "type[expected]": "Expected count",
+              "type[row.proportions]": " % within row",
+              "type[total.proportions]": " % of total"
+            },
+            {
+              "control[col.proportions]": 1,
+              "control[counts]": 50,
+              "control[expected]": 50,
+              "control[row.proportions]": 0.5,
+              "control[total.proportions]": 0.5,
+              "experimental[col.proportions]": 1,
+              "experimental[counts]": 50,
+              "experimental[expected]": 50,
+              "experimental[row.proportions]": 0.5,
+              "experimental[total.proportions]": 0.5,
+              "facGender": "Total",
+              "total[col.proportions]": 1,
+              "total[counts]": 100,
+              "total[expected]": 100,
+              "total[row.proportions]": 1,
+              "total[total.proportions]": 1,
+              "type[col.proportions]": " % within column",
+              "type[counts]": "Count",
+              "type[expected]": "Expected count",
+              "type[row.proportions]": " % within row",
+              "type[total.proportions]": " % of total"
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabNominal": {
+          "title": "Nominal",
+          "columns": [
+            {
+              "name": "type[ContCoef]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[ContCoef]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[PhiCoef]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[PhiCoef]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[CramerV]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[CramerV]",
+              "title": "Value",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "type[ContCoef]": "Contingency coefficient",
+              "type[CramerV]": "Cramer's V ",
+              "type[PhiCoef]": "Phi-coefficient",
+              "value[ContCoef]": 0.1579905011067,
+              "value[CramerV]": 0.16,
+              "value[PhiCoef]": 0.16
+            }
+          ]
+        }
+      }
+    },
+    "contingency_2x5": {
+      "analysis": "ContingencyTables",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "byIntervalEta": false,
+        "chiSquared": true,
+        "chiSquaredContinuityCorrection": false,
+        "cochranAndMantel": false,
+        "columnOrder": "ascending",
+        "columns": [
+          "facFive"
+        ],
+        "contingencyCoefficient": true,
+        "counts": "",
+        "countsExpected": true,
+        "countsHiddenSmallCounts": false,
+        "countsHiddenSmallCountsThreshold": 5,
+        "countsObserved": true,
+        "gamma": false,
+        "kendallsTauB": false,
+        "kendallsTauC": false,
+        "lambda": false,
+        "layers": [],
+        "likelihoodRatio": true,
+        "marginShowTotals": true,
+        "oddsRatio": false,
+        "oddsRatioAlternative": "twoSided",
+        "oddsRatioAsLogOdds": true,
+        "oddsRatioCiLevel": 0.95,
+        "percentagesColumn": false,
+        "percentagesRow": false,
+        "percentagesTotal": false,
+        "phiAndCramersV": true,
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "residualsPearson": false,
+        "residualsStandardized": false,
+        "residualsUnstandardized": false,
+        "rowOrder": "ascending",
+        "rows": [
+          "facGender"
+        ],
+        "somersD": false,
+        "testOddsRatioEquals": 1,
+        "uncertaintyCoefficient": false,
+        "vovkSellke": true,
+        "zTestAdjustedPValues": false,
+        "zTestColumnComparison": false
+      },
+      "tables": {
+        "container_facGender_facFive/collection/container_facGender_facFive_crossTabChisq": {
+          "title": "Chi-Squared Tests",
+          "columns": [
+            {
+              "name": "type[chiSquared]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[chiSquared]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "df[chiSquared]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[chiSquared]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[chiSquared]",
+              "title": "VS-MPR*",
+              "type": "number"
+            },
+            {
+              "name": "type[likelihood]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[likelihood]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "df[likelihood]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[likelihood]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[likelihood]",
+              "title": "VS-MPR*",
+              "type": "number"
+            },
+            {
+              "name": "type[N]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[N]",
+              "title": "Value",
+              "type": "integer"
+            },
+            {
+              "name": "df[N]",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p[N]",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "MPR[N]",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "MPR[N]": "",
+              "MPR[chiSquared]": 1,
+              "MPR[likelihood]": 1,
+              "df[N]": "",
+              "df[chiSquared]": 4,
+              "df[likelihood]": 4,
+              "p[N]": "",
+              "p[chiSquared]": 0.7357588823429,
+              "p[likelihood]": 0.7336416683949,
+              "type[N]": "N",
+              "type[chiSquared]": "Χ²",
+              "type[likelihood]": "Likelihood ratio",
+              "value[N]": 100,
+              "value[chiSquared]": 2,
+              "value[likelihood]": 2.011510431764
+            }
+          ]
+        },
+        "container_facGender_facFive/collection/container_facGender_facFive_crossTabMain": {
+          "title": "Contingency Tables",
+          "columns": [
+            {
+              "name": "facGender",
+              "title": "facGender",
+              "type": "string"
+            },
+            {
+              "name": "type[counts]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[expected]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "1[counts]",
+              "title": "1",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "1[expected]",
+              "title": "1",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "2[counts]",
+              "title": "2",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "2[expected]",
+              "title": "2",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "3[counts]",
+              "title": "3",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "3[expected]",
+              "title": "3",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "4[counts]",
+              "title": "4",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "4[expected]",
+              "title": "4",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "5[counts]",
+              "title": "5",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "5[expected]",
+              "title": "5",
+              "type": "number",
+              "overTitle": "facFive"
+            },
+            {
+              "name": "total[counts]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[expected]",
+              "title": "Total",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "1[counts]": 9,
+              "1[expected]": 10,
+              "2[counts]": 12,
+              "2[expected]": 10,
+              "3[counts]": 11,
+              "3[expected]": 10,
+              "4[counts]": 10,
+              "4[expected]": 10,
+              "5[counts]": 8,
+              "5[expected]": 10,
+              "facGender": "f",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "1[counts]": 11,
+              "1[expected]": 10,
+              "2[counts]": 8,
+              "2[expected]": 10,
+              "3[counts]": 9,
+              "3[expected]": 10,
+              "4[counts]": 10,
+              "4[expected]": 10,
+              "5[counts]": 12,
+              "5[expected]": 10,
+              "facGender": "m",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "1[counts]": 20,
+              "1[expected]": 20,
+              "2[counts]": 20,
+              "2[expected]": 20,
+              "3[counts]": 20,
+              "3[expected]": 20,
+              "4[counts]": 20,
+              "4[expected]": 20,
+              "5[counts]": 20,
+              "5[expected]": 20,
+              "facGender": "Total",
+              "total[counts]": 100,
+              "total[expected]": 100,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            }
+          ]
+        },
+        "container_facGender_facFive/collection/container_facGender_facFive_crossTabNominal": {
+          "title": "Nominal",
+          "columns": [
+            {
+              "name": "type[ContCoef]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[ContCoef]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[PhiCoef]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[PhiCoef]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[CramerV]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[CramerV]",
+              "title": "Value",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "type[ContCoef]": "Contingency coefficient",
+              "type[CramerV]": "Cramer's V ",
+              "type[PhiCoef]": "Phi-coefficient",
+              "value[ContCoef]": 0.1400280084028,
+              "value[CramerV]": 0.1414213562373,
+              "value[PhiCoef]": "NaN"
+            }
+          ]
+        }
+      }
+    },
+    "loglinear_classical": {
+      "analysis": "RegressionLogLinear",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "count": "",
+        "factors": [
+          "facGender",
+          "facExperim",
+          "contBinom"
+        ],
+        "modelTerms": [
+          {
+            "components": [
+              "facGender"
+            ]
+          },
+          {
+            "components": [
+              "facExperim"
+            ]
+          },
+          {
+            "components": [
+              "contBinom"
+            ]
+          },
+          {
+            "components": [
+              "facGender",
+              "facExperim"
+            ]
+          },
+          {
+            "components": [
+              "facGender",
+              "contBinom"
+            ]
+          },
+          {
+            "components": [
+              "facExperim",
+              "contBinom"
+            ]
+          },
+          {
+            "components": [
+              "facGender",
+              "facExperim",
+              "contBinom"
+            ]
+          }
+        ],
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "regressionCoefficientsCi": true,
+        "regressionCoefficientsCiLevel": 0.95,
+        "regressionCoefficientsEstimates": true,
+        "vovkSellke": true
+      },
+      "tables": {
+        "AnovaTable": {
+          "title": "ANOVA",
+          "columns": [
+            {
+              "name": "name",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "df",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "dev",
+              "title": "Deviance",
+              "type": "number"
+            },
+            {
+              "name": "resDf",
+              "title": "Residual df",
+              "type": "integer"
+            },
+            {
+              "name": "resDev",
+              "title": "Residual Deviance",
+              "type": "number"
+            },
+            {
+              "name": "p",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "vovkSellke",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "dev": " ",
+              "df": " ",
+              "name": "NULL",
+              "p": " ",
+              "resDev": 7.077315416689,
+              "resDf": 7,
+              "vovkSellke": " "
+            },
+            {
+              "dev": 8.881784197001e-16,
+              "df": 1,
+              "name": "facGender",
+              "p": 0.9999999762212,
+              "resDev": 7.077315416689,
+              "resDf": 6,
+              "vovkSellke": 1
+            },
+            {
+              "dev": 5.329070518201e-15,
+              "df": 1,
+              "name": "facExperim",
+              "p": 0.999999941754,
+              "resDev": 7.077315416689,
+              "resDf": 5,
+              "vovkSellke": 1
+            },
+            {
+              "dev": 2.571036073558,
+              "df": 1,
+              "name": "contBinom",
+              "p": 0.1088364286072,
+              "resDev": 4.506279343131,
+              "resDf": 4,
+              "vovkSellke": 1.524008809979
+            },
+            {
+              "dev": 2.571036073558,
+              "df": 1,
+              "name": "facGender ✻ facExperim",
+              "p": 0.1088364286072,
+              "resDev": 1.935243269573,
+              "resDf": 3,
+              "vovkSellke": 1.524008809979
+            },
+            {
+              "dev": 1.481883850064,
+              "df": 1,
+              "name": "facGender ✻ contBinom",
+              "p": 0.2234800089475,
+              "resDev": 0.4533594195083,
+              "resDf": 2,
+              "vovkSellke": 1.098574257074
+            },
+            {
+              "dev": 0.3948883467978,
+              "df": 1,
+              "name": "facExperim ✻ contBinom",
+              "p": 0.5297410059801,
+              "resDev": 0.05847107271048,
+              "resDf": 1,
+              "vovkSellke": 1
+            },
+            {
+              "dev": 0.05847107271048,
+              "df": 1,
+              "name": "facGender ✻ facExperim ✻ contBinom",
+              "p": 0.808928997668,
+              "resDev": 0,
+              "resDf": 0,
+              "vovkSellke": 1
+            }
+          ]
+        },
+        "CoefficientsTable": {
+          "title": "Coefficients",
+          "columns": [
+            {
+              "name": "name",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "Coeff",
+              "title": "Estimate",
+              "type": "number"
+            },
+            {
+              "name": "SE",
+              "title": "Standard Error",
+              "type": "number"
+            },
+            {
+              "name": "Lower",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "Upper",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Intervals"
+            },
+            {
+              "name": "Z",
+              "title": "Z",
+              "type": "number"
+            },
+            {
+              "name": "p",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "vovkSellke",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "Coeff": 2.639057329615,
+              "Lower": 2.115234921087,
+              "SE": 0.2672612418698,
+              "Upper": 3.162879738143,
+              "Z": 9.874448353051,
+              "name": "(Intercept)",
+              "p": 5.372776621721e-23,
+              "vovkSellke": 1.3352872562990075e+20
+            },
+            {
+              "Coeff": -0.07410797215372,
+              "Lower": -0.8290164089264,
+              "SE": 0.3851644431874,
+              "Upper": 0.680800464619,
+              "Z": -0.1924060578917,
+              "name": "facGender = m",
+              "p": 0.8474241475452,
+              "vovkSellke": 1
+            },
+            {
+              "Coeff": -0.1541506798273,
+              "Lower": -0.9251963878619,
+              "SE": 0.3933978961433,
+              "Upper": 0.6168950282074,
+              "Z": -0.3918441896576,
+              "name": "facExperim = experimental",
+              "p": 0.695173342049,
+              "vovkSellke": 1
+            },
+            {
+              "Coeff": 0.06899287148695,
+              "Lower": -0.6593526305429,
+              "SE": 0.3716116764262,
+              "Upper": 0.7973383735168,
+              "Z": 0.1856585136142,
+              "name": "contBinom = 1",
+              "p": 0.8527125639438,
+              "vovkSellke": 1
+            },
+            {
+              "Coeff": 0.5336403015322,
+              "Lower": -0.5114388147497,
+              "SE": 0.5332134286779,
+              "Upper": 1.578719417814,
+              "Z": 1.000800566586,
+              "name": "facGender = m*facExperim = experimental",
+              "p": 0.3169232355899,
+              "vovkSellke": 1.010171798522
+            },
+            {
+              "Coeff": -0.5545006872687,
+              "Lower": -1.697377038293,
+              "SE": 0.5831108938935,
+              "Upper": 0.5883756637557,
+              "Z": -0.9509352218857,
+              "name": "facGender = m*contBinom = 1",
+              "p": 0.3416372605436,
+              "vovkSellke": 1.002613809928
+            },
+            {
+              "Coeff": -0.3566749439387,
+              "Lower": -1.486912748825,
+              "SE": 0.5766625375781,
+              "Upper": 0.7735628609479,
+              "Z": -0.6185158922178,
+              "name": "facExperim = experimental*contBinom = 1",
+              "p": 0.5362353252055,
+              "vovkSellke": 1
+            },
+            {
+              "Coeff": 0.200328873548,
+              "Lower": -1.424307887016,
+              "SE": 0.8289115378542,
+              "Upper": 1.824965634112,
+              "Z": 0.2416770239037,
+              "name": "facGender = m*facExperim = experimental*contBinom = 1",
+              "p": 0.8090304341532,
+              "vovkSellke": 1
+            }
+          ]
+        }
+      }
+    },
+    "contingency_bayesian": {
+      "analysis": "ContingencyTablesBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "alternative": "twoSided",
+        "bayesFactorType": "BF10",
+        "columnOrder": "ascending",
+        "columns": [
+          "facExperim"
+        ],
+        "counts": "",
+        "countsExpected": true,
+        "countsObserved": true,
+        "cramersV": true,
+        "cramersVCiLevel": 0.95,
+        "cramersVPlot": false,
+        "layers": [],
+        "marginShowTotals": true,
+        "oddsRatio": true,
+        "oddsRatioCiLevel": 0.95,
+        "percentagesColumn": false,
+        "percentagesRow": false,
+        "percentagesTotal": false,
+        "plotHeight": 240,
+        "plotWidth": 320,
+        "posteriorOddsRatioPlot": false,
+        "posteriorOddsRatioPlotAdditionalInfo": true,
+        "priorConcentration": 1,
+        "residualsPearson": false,
+        "residualsStandardized": false,
+        "residualsUnstandardized": false,
+        "rowOrder": "ascending",
+        "rows": [
+          "facGender"
+        ],
+        "samplingModel": "independentMultinomialRowsFixed",
+        "seed": 1,
+        "setSeed": true
+      },
+      "tables": {
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasBF": {
+          "title": "Bayesian Contingency Tables Tests",
+          "columns": [
+            {
+              "name": "type[BF]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[BF]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[N]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[N]",
+              "title": "Value",
+              "type": "integer"
+            }
+          ],
+          "rows": [
+            {
+              "type[BF]": "BF₁₀ Independent multinomial",
+              "type[N]": "N",
+              "value[BF]": 0.8642724114461,
+              "value[N]": 100
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasCramersV": {
+          "title": "Cramer's V",
+          "columns": [
+            {
+              "name": "value[CramerV]",
+              "title": "Cramer's V",
+              "type": "number"
+            },
+            {
+              "name": "low[CramerV]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            },
+            {
+              "name": "up[CramerV]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            }
+          ],
+          "rows": [
+            {
+              "low[CramerV]": 1.223273733832e-16,
+              "up[CramerV]": 0.3187956108836,
+              "value[CramerV]": 0.1356351281989
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasLogOdds": {
+          "title": "Log Odds Ratio",
+          "columns": [
+            {
+              "name": "value[oddsRatio]",
+              "title": "Log Odds Ratio",
+              "type": "number"
+            },
+            {
+              "name": "low[oddsRatio]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            },
+            {
+              "name": "up[oddsRatio]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            }
+          ],
+          "rows": [
+            {
+              "low[oddsRatio]": -0.1475240777516,
+              "up[oddsRatio]": 1.417214513876,
+              "value[oddsRatio]": 0.6348452180625
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabMain": {
+          "title": "Contingency Tables",
+          "columns": [
+            {
+              "name": "facGender",
+              "title": "facGender",
+              "type": "string"
+            },
+            {
+              "name": "type[counts]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[expected]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "control[counts]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[expected]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[counts]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[expected]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "total[counts]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[expected]",
+              "title": "Total",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "control[counts]": 29,
+              "control[expected]": 25,
+              "experimental[counts]": 21,
+              "experimental[expected]": 25,
+              "facGender": "f",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "control[counts]": 21,
+              "control[expected]": 25,
+              "experimental[counts]": 29,
+              "experimental[expected]": 25,
+              "facGender": "m",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "control[counts]": 50,
+              "control[expected]": 50,
+              "experimental[counts]": 50,
+              "experimental[expected]": 50,
+              "facGender": "Total",
+              "total[counts]": 100,
+              "total[expected]": 100,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            }
+          ]
+        }
+      }
+    },
+    "contingency_bayesian_poisson": {
+      "analysis": "ContingencyTablesBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "alternative": "twoSided",
+        "bayesFactorType": "BF10",
+        "columnOrder": "ascending",
+        "columns": [
+          "facExperim"
+        ],
+        "counts": "",
+        "countsExpected": true,
+        "countsObserved": true,
+        "cramersV": true,
+        "cramersVCiLevel": 0.95,
+        "cramersVPlot": false,
+        "layers": [],
+        "marginShowTotals": true,
+        "oddsRatio": true,
+        "oddsRatioCiLevel": 0.95,
+        "percentagesColumn": false,
+        "percentagesRow": false,
+        "percentagesTotal": false,
+        "plotHeight": 240,
+        "plotWidth": 320,
+        "posteriorOddsRatioPlot": false,
+        "posteriorOddsRatioPlotAdditionalInfo": true,
+        "priorConcentration": 1,
+        "residualsPearson": false,
+        "residualsStandardized": false,
+        "residualsUnstandardized": false,
+        "rowOrder": "ascending",
+        "rows": [
+          "facGender"
+        ],
+        "samplingModel": "poisson",
+        "seed": 1,
+        "setSeed": true
+      },
+      "tables": {
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasBF": {
+          "title": "Bayesian Contingency Tables Tests",
+          "columns": [
+            {
+              "name": "type[BF]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[BF]",
+              "title": "Value",
+              "type": "number"
+            },
+            {
+              "name": "type[N]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "value[N]",
+              "title": "Value",
+              "type": "integer"
+            }
+          ],
+          "rows": [
+            {
+              "type[BF]": "BF₁₀ Poisson",
+              "type[N]": "N",
+              "value[BF]": 1.695303576298,
+              "value[N]": 100
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasCramersV": {
+          "title": "Cramer's V",
+          "columns": [
+            {
+              "name": "value[CramerV]",
+              "title": "Cramer's V",
+              "type": "number"
+            },
+            {
+              "name": "low[CramerV]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            },
+            {
+              "name": "up[CramerV]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            }
+          ],
+          "rows": [
+            {
+              "low[CramerV]": 1.223273733832e-16,
+              "up[CramerV]": 0.3187956108836,
+              "value[CramerV]": 0.1356351281989
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_contTabBasLogOdds": {
+          "title": "Log Odds Ratio",
+          "columns": [
+            {
+              "name": "value[oddsRatio]",
+              "title": "Log Odds Ratio",
+              "type": "number"
+            },
+            {
+              "name": "low[oddsRatio]",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            },
+            {
+              "name": "up[oddsRatio]",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            }
+          ],
+          "rows": [
+            {
+              "low[oddsRatio]": -0.156871032663,
+              "up[oddsRatio]": 1.425257250176,
+              "value[oddsRatio]": 0.6341931087567
+            }
+          ]
+        },
+        "container_facGender_facExperim/collection/container_facGender_facExperim_crossTabMain": {
+          "title": "Contingency Tables",
+          "columns": [
+            {
+              "name": "facGender",
+              "title": "facGender",
+              "type": "string"
+            },
+            {
+              "name": "type[counts]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "type[expected]",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "control[counts]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "control[expected]",
+              "title": "control",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[counts]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "experimental[expected]",
+              "title": "experimental",
+              "type": "number",
+              "overTitle": "facExperim"
+            },
+            {
+              "name": "total[counts]",
+              "title": "Total",
+              "type": "number"
+            },
+            {
+              "name": "total[expected]",
+              "title": "Total",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "control[counts]": 29,
+              "control[expected]": 25,
+              "experimental[counts]": 21,
+              "experimental[expected]": 25,
+              "facGender": "f",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "control[counts]": 21,
+              "control[expected]": 25,
+              "experimental[counts]": 29,
+              "experimental[expected]": 25,
+              "facGender": "m",
+              "total[counts]": 50,
+              "total[expected]": 50,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            },
+            {
+              "control[counts]": 50,
+              "control[expected]": 50,
+              "experimental[counts]": 50,
+              "experimental[expected]": 50,
+              "facGender": "Total",
+              "total[counts]": 100,
+              "total[expected]": 100,
+              "type[counts]": "Count",
+              "type[expected]": "Expected count"
+            }
+          ]
+        }
+      }
+    },
+    "loglinear_bayesian": {
+      "analysis": "RegressionLogLinearBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "bayesFactorType": "BF10",
+        "count": "",
+        "factors": [
+          "facGender",
+          "facExperim"
+        ],
+        "modelCutOffBestDisplayed": 2,
+        "modelCutOffPosteriorProbability": 0.1,
+        "modelTerms": [
+          {
+            "components": [
+              "facGender"
+            ]
+          },
+          {
+            "components": [
+              "facExperim"
+            ]
+          },
+          {
+            "components": [
+              "facGender",
+              "facExperim"
+            ]
+          }
+        ],
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "priorScale": 0,
+        "priorShape": -1,
+        "regressionCoefficientsCi": true,
+        "regressionCoefficientsCiLevel": 0.95,
+        "regressionCoefficientsEstimates": true,
+        "regressionCoefficientsSubmodel": true,
+        "regressionCoefficientsSubmodelCi": true,
+        "regressionCoefficientsSubmodelCiLevel": 0.95,
+        "regressionCoefficientsSubmodelNo": 1,
+        "samplingMethod": "auto",
+        "samplingMethodManualSamples": 10000,
+        "seed": 1,
+        "setSeed": true
+      },
+      "tables": {
+        "Container/collection/Container_MainTable": {
+          "title": "Model Comparison",
+          "columns": [
+            {
+              "name": "number",
+              "title": " ",
+              "type": "integer"
+            },
+            {
+              "name": "model",
+              "title": "Models",
+              "type": "string"
+            },
+            {
+              "name": "pMdata",
+              "title": "P(M|data)",
+              "type": "number"
+            },
+            {
+              "name": "bf",
+              "title": "BF<sub>10<\/sub>",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "bf": 1,
+              "model": "facGender + facExperim + facGender ✻ facExperim",
+              "number": 1,
+              "pMdata": 0.5205
+            },
+            {
+              "bf": 0.9212295869356,
+              "model": "facGender + facExperim",
+              "number": 2,
+              "pMdata": 0.4795
+            }
+          ]
+        },
+        "Container/collection/Container_SubSummaryTable": {
+          "title": "Posterior Summary Statistics For Submodel 1",
+          "columns": [
+            {
+              "name": "Name",
+              "title": " ",
+              "type": "string"
+            },
+            {
+              "name": "post_mean",
+              "title": "Mean",
+              "type": "number"
+            },
+            {
+              "name": "post_var",
+              "title": "Variance",
+              "type": "number"
+            },
+            {
+              "name": "lower_lim",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible intervals"
+            },
+            {
+              "name": "upper_lim",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible intervals"
+            }
+          ],
+          "rows": [
+            {
+              "Name": "(Intercept)",
+              "lower_lim": 2.871431667402,
+              "post_mean": 3.185613334718,
+              "post_var": 0.01347811472033,
+              "upper_lim": 3.355379773282
+            },
+            {
+              "Name": "facGender = m",
+              "lower_lim": -0.1417294109228,
+              "post_mean": -0.002907926423279,
+              "post_var": 0.004938852301222,
+              "upper_lim": 0.1365252965962
+            },
+            {
+              "Name": "facExperim = experimental",
+              "lower_lim": -0.1204540053717,
+              "post_mean": -3.832536595603e-06,
+              "post_var": 0.003745717984384,
+              "upper_lim": 0.1122960613806
+            },
+            {
+              "Name": "facGender = m*facExperim = experimental",
+              "lower_lim": -0.04467899149287,
+              "post_mean": 0.08384373580678,
+              "post_var": 0.01059977347663,
+              "upper_lim": 0.3320581882507
+            }
+          ]
+        },
+        "Container/collection/Container_SummaryTable": {
+          "title": "Posterior Summary Statistics",
+          "columns": [
+            {
+              "name": "Name",
+              "title": " ",
+              "type": "string"
+            },
+            {
+              "name": "post_prob",
+              "title": "P(incl|data)",
+              "type": "number"
+            },
+            {
+              "name": "post_mean",
+              "title": "Mean",
+              "type": "number"
+            },
+            {
+              "name": "post_var",
+              "title": "Variance",
+              "type": "number"
+            },
+            {
+              "name": "lower_lim",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible intervals"
+            },
+            {
+              "name": "upper_lim",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible intervals"
+            }
+          ],
+          "rows": [
+            {
+              "Name": "(Intercept)",
+              "lower_lim": 3.002697929602,
+              "post_mean": 3.197726645747,
+              "post_prob": 1,
+              "post_var": 0.0113678526119,
+              "upper_lim": 3.414662476971
+            },
+            {
+              "Name": "facGender = m",
+              "lower_lim": -0.1574643761336,
+              "post_mean": -0.001256069870546,
+              "post_prob": 1,
+              "post_var": 0.00462121820104,
+              "upper_lim": 0.12653858908
+            },
+            {
+              "Name": "facExperim = experimental",
+              "lower_lim": -0.1204540053717,
+              "post_mean": -0.0002522276280476,
+              "post_prob": 1,
+              "post_var": 0.003818231487588,
+              "upper_lim": 0.1210083643258
+            },
+            {
+              "Name": "facGender = m*facExperim = experimental",
+              "lower_lim": -0.04467899149287,
+              "post_mean": 0.08384373580678,
+              "post_prob": 0.51,
+              "post_var": 0.01059977347663,
+              "upper_lim": 0.3320581882507
+            }
+          ]
+        }
+      }
+    },
+    "binomial_classical": {
+      "analysis": "BinomialTest",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "alternative": "twoSided",
+        "ci": true,
+        "ciLevel": 0.95,
+        "descriptivesPlot": false,
+        "descriptivesPlotCiLevel": 0.95,
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "testValue": 0.5,
+        "variables": [
+          "facGender",
+          "contBinom"
+        ],
+        "vovkSellke": true
+      },
+      "tables": {
+        "binomialTable": {
+          "title": "Binomial Test",
+          "columns": [
+            {
+              "name": "variable",
+              "title": "Variable",
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "title": "Level",
+              "type": "string"
+            },
+            {
+              "name": "counts",
+              "title": "Counts",
+              "type": "integer"
+            },
+            {
+              "name": "total",
+              "title": "Total",
+              "type": "integer"
+            },
+            {
+              "name": "proportion",
+              "title": "Proportion",
+              "type": "number"
+            },
+            {
+              "name": "p",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "vovkSellke",
+              "title": "VS-MPR",
+              "type": "number"
+            },
+            {
+              "name": "lowerCI",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% CI for Proportion"
+            },
+            {
+              "name": "upperCI",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% CI for Proportion"
+            }
+          ],
+          "rows": [
+            {
+              ".isNewGroup": true,
+              "counts": 50,
+              "level": "f",
+              "lowerCI": 0.3983211295033,
+              "p": 1,
+              "proportion": 0.5,
+              "total": 100,
+              "upperCI": 0.6016788704967,
+              "variable": "facGender",
+              "vovkSellke": 1
+            },
+            {
+              ".isNewGroup": false,
+              "counts": 50,
+              "level": "m",
+              "lowerCI": 0.3983211295033,
+              "p": 1,
+              "proportion": 0.5,
+              "total": 100,
+              "upperCI": 0.6016788704967,
+              "variable": "facGender",
+              "vovkSellke": 1
+            },
+            {
+              ".isNewGroup": true,
+              "counts": 58,
+              "level": "0",
+              "lowerCI": 0.4771191957239,
+              "p": 0.1332106192072,
+              "proportion": 0.58,
+              "total": 100,
+              "upperCI": 0.6780144606452,
+              "variable": "contBinom",
+              "vovkSellke": 1.369979607295
+            },
+            {
+              ".isNewGroup": false,
+              "counts": 42,
+              "level": "1",
+              "lowerCI": 0.3219855393548,
+              "p": 0.1332106192072,
+              "proportion": 0.42,
+              "total": 100,
+              "upperCI": 0.5228808042761,
+              "variable": "contBinom",
+              "vovkSellke": 1.369979607295
+            }
+          ]
+        }
+      }
+    },
+    "multinomial_equal": {
+      "analysis": "MultinomialTest",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "count": "",
+        "descriptivesPlot": false,
+        "descriptivesPlotCiLevel": 0.95,
+        "descriptivesTable": true,
+        "descriptivesTableCi": true,
+        "descriptivesTableCiLevel": 0.95,
+        "descriptivesType": "counts",
+        "expectedCount": "",
+        "factor": "facFive",
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "testValues": "equal",
+        "testValuesCustom": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "vovkSellke": true
+      },
+      "tables": {
+        "chisqTable": {
+          "title": "Multinomial Test",
+          "columns": [
+            {
+              "name": "case",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "chisquare",
+              "title": "χ²",
+              "type": "number"
+            },
+            {
+              "name": "df",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "vovkSellke",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "case": "Multinomial",
+              "chisquare": 0,
+              "df": 4,
+              "p": 1,
+              "vovkSellke": 1
+            }
+          ]
+        },
+        "descriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "factor",
+              "title": "facFive",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed",
+              "type": "integer"
+            },
+            {
+              "name": "expected",
+              "title": "Expected: Multinomial",
+              "type": "number"
+            },
+            {
+              "name": "lowerCI",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Interval"
+            },
+            {
+              "name": "upperCI",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Interval"
+            }
+          ],
+          "rows": [
+            {
+              "expected": 20,
+              "factor": "1",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "2",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "3",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "4",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "5",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            }
+          ]
+        }
+      }
+    },
+    "multinomial_expected": {
+      "analysis": "MultinomialTest",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "count": "",
+        "descriptivesPlot": false,
+        "descriptivesPlotCiLevel": 0.95,
+        "descriptivesTable": true,
+        "descriptivesTableCi": true,
+        "descriptivesTableCiLevel": 0.95,
+        "descriptivesType": "counts",
+        "expectedCount": "",
+        "factor": "facFive",
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "testValues": "custom",
+        "testValuesCustom": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              2,
+              3,
+              2,
+              2
+            ]
+          }
+        ],
+        "vovkSellke": true
+      },
+      "tables": {
+        "chisqTable": {
+          "title": "Multinomial Test",
+          "columns": [
+            {
+              "name": "case",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "chisquare",
+              "title": "χ²",
+              "type": "number"
+            },
+            {
+              "name": "df",
+              "title": "df",
+              "type": "integer"
+            },
+            {
+              "name": "p",
+              "title": "p",
+              "type": "pvalue"
+            },
+            {
+              "name": "vovkSellke",
+              "title": "VS-MPR*",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "case": "H₀ (a)",
+              "chisquare": 13.333333333333,
+              "df": 4,
+              "p": 0.009756859143605,
+              "vovkSellke": 8.143942219739
+            }
+          ]
+        },
+        "descriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "factor",
+              "title": "facFive",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed",
+              "type": "integer"
+            },
+            {
+              "name": "expected",
+              "title": "Expected: H₀ (a)",
+              "type": "number"
+            },
+            {
+              "name": "lowerCI",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Confidence Interval"
+            },
+            {
+              "name": "upperCI",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Confidence Interval"
+            }
+          ],
+          "rows": [
+            {
+              "expected": 10,
+              "factor": "1",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "2",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 30,
+              "factor": "3",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "4",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "expected": 20,
+              "factor": "5",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            }
+          ]
+        }
+      }
+    },
+    "binomial_bayesian": {
+      "analysis": "BinomialTestBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "alternative": "twoSided",
+        "bayesFactorType": "BF10",
+        "bfSequentialPlot": false,
+        "descriptivesPlot": false,
+        "descriptivesPlotCiLevel": 0.95,
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "priorA": 1,
+        "priorB": 1,
+        "priorPosteriorPlot": false,
+        "priorPosteriorPlotAdditionalInfo": true,
+        "testValue": 0.5,
+        "variables": [
+          "facGender",
+          "contBinom"
+        ]
+      },
+      "tables": {
+        "binomTable": {
+          "title": "Bayesian Binomial Test",
+          "columns": [
+            {
+              "name": "case",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "title": "Level",
+              "type": "string"
+            },
+            {
+              "name": "counts",
+              "title": "Counts",
+              "type": "integer"
+            },
+            {
+              "name": "total",
+              "title": "Total",
+              "type": "integer"
+            },
+            {
+              "name": "proportion",
+              "title": "Proportion",
+              "type": "number"
+            },
+            {
+              "name": "BF10",
+              "title": "BF₁₀",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              ".isNewGroup": true,
+              "BF10": 0.1244011178401,
+              "case": "facGender",
+              "counts": 50,
+              "level": "f",
+              "proportion": 0.5,
+              "total": 100
+            },
+            {
+              ".isNewGroup": false,
+              "BF10": 0.1244011178401,
+              "case": "facGender",
+              "counts": 50,
+              "level": "m",
+              "proportion": 0.5,
+              "total": 100
+            },
+            {
+              ".isNewGroup": true,
+              "BF10": 0.4441445532643,
+              "case": "contBinom",
+              "counts": 58,
+              "level": "0",
+              "proportion": 0.58,
+              "total": 100
+            },
+            {
+              ".isNewGroup": false,
+              "BF10": 0.4441445532643,
+              "case": "contBinom",
+              "counts": 42,
+              "level": "1",
+              "proportion": 0.42,
+              "total": 100
+            }
+          ]
+        }
+      }
+    },
+    "multinomial_bayesian": {
+      "analysis": "MultinomialTestBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "bayesFactorType": "BF10",
+        "count": "",
+        "descriptivesPlot": false,
+        "descriptivesPlotCiLevel": 0.95,
+        "descriptivesTable": true,
+        "descriptivesTableCi": true,
+        "descriptivesTableCiLevel": 0.95,
+        "descriptivesType": "counts",
+        "expectedCount": "",
+        "factor": "facFive",
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "priorCounts": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "testValues": "equal",
+        "testValuesCustom": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "tables": {
+        "multinomialDescriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "fact",
+              "title": "facFive",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed",
+              "type": "integer"
+            },
+            {
+              "name": "Multinomial",
+              "title": "Expected: Multinomial",
+              "type": "number"
+            },
+            {
+              "name": "lowerCI",
+              "title": "Lower",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            },
+            {
+              "name": "upperCI",
+              "title": "Upper",
+              "type": "number",
+              "overTitle": "95% Credible Interval"
+            }
+          ],
+          "rows": [
+            {
+              "Multinomial": 20,
+              "fact": "1",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "Multinomial": 20,
+              "fact": "2",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "Multinomial": 20,
+              "fact": "3",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "Multinomial": 20,
+              "fact": "4",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            },
+            {
+              "Multinomial": 20,
+              "fact": "5",
+              "lowerCI": 12.665555210196,
+              "observed": 20,
+              "upperCI": 29.184268908863
+            }
+          ]
+        },
+        "multinomialTable": {
+          "title": "Bayesian Multinomial Test",
+          "columns": [
+            {
+              "name": "case",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "title": "Levels",
+              "type": "integer"
+            },
+            {
+              "name": "BF",
+              "title": "BF₁₀",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "BF": 0.001566891755494,
+              "case": "Multinomial",
+              "level": 5
+            }
+          ]
+        }
+      }
+    },
+    "informed_multinomial_bayes": {
+      "analysis": "InformedMultinomialTestBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "bayesFactorType": "BF10",
+        "bfComparison": "Null",
+        "bfVsHypothesis": "Model 1",
+        "bridgeSamples": 10000,
+        "count": "",
+        "descriptivesDisplay": "counts",
+        "descriptivesPlot": false,
+        "descriptivesTable": true,
+        "factor": "facFive",
+        "includeEncompassingModel": true,
+        "includeNullModel": true,
+        "mcmcBurnin": 200,
+        "mcmcSamples": 1000,
+        "models": [
+          {
+            "modelName": [
+              "Model 1"
+            ],
+            "syntax": "1 < 2 < 3 < 4 < 5"
+          }
+        ],
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "posteriorPlot": false,
+        "posteriorPlotCiCoverage": 0.95,
+        "priorCounts": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "priorModelProbability": [
+          {
+            "levels": [
+              "Null",
+              "Encompassing",
+              "Model 1"
+            ],
+            "name": "data 1",
+            "values": [
+              "1",
+              "1",
+              "1"
+            ]
+          }
+        ],
+        "seed": 1,
+        "sequentialAnalysisNumberOfSteps": 10,
+        "sequentialAnalysisPlot": false,
+        "sequentialAnalysisPlotType": "bayesFactor",
+        "setSeed": true
+      },
+      "tables": {
+        "descriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "fact",
+              "title": "facFive",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed counts",
+              "type": "integer"
+            }
+          ],
+          "rows": [
+            {
+              "fact": "1",
+              "observed": 20
+            },
+            {
+              "fact": "2",
+              "observed": 20
+            },
+            {
+              "fact": "3",
+              "observed": 20
+            },
+            {
+              "fact": "4",
+              "observed": 20
+            },
+            {
+              "fact": "5",
+              "observed": 20
+            }
+          ]
+        },
+        "summaryTable": {
+          "title": "Bayesian evaluation of multinomial order constraints",
+          "columns": [
+            {
+              "name": "model",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "marglik",
+              "title": "Log marglik",
+              "type": "number"
+            },
+            {
+              "name": "marglikError",
+              "title": "Error",
+              "type": "number"
+            },
+            {
+              "name": "marglikPrec",
+              "title": "Error %",
+              "type": "number"
+            },
+            {
+              "name": "priorProb",
+              "title": "P(M)",
+              "type": "number"
+            },
+            {
+              "name": "postProb",
+              "title": "P(M|Data)",
+              "type": "number"
+            },
+            {
+              "name": "bfInclusion",
+              "title": "BF<sub>M<\/sub>",
+              "type": "number"
+            },
+            {
+              "name": "bf",
+              "title": "BF₁₀",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "bf": 1,
+              "bfInclusion": 655.863320535311,
+              "marglik": -8.882497991614,
+              "marglikError": "",
+              "marglikPrec": "",
+              "model": "Null",
+              "postProb": 0.9969598548246,
+              "priorProb": 0.3333333333333
+            },
+            {
+              "bf": 0.001566891755494,
+              "bfInclusion": 0.003129144478928,
+              "marglik": -15.341159387149,
+              "marglikError": "",
+              "marglikPrec": "",
+              "model": "Encompassing",
+              "postProb": 0.001562128177083,
+              "priorProb": 0.3333333333333
+            },
+            {
+              "bf": 0.001482524086769,
+              "bfInclusion": 0.002960409532249,
+              "marglik": -15.39650717144,
+              "marglikError": 0.0001417390523544,
+              "marglikPrec": 1.1905,
+              "model": "Model 1",
+              "postProb": 0.001478016998319,
+              "priorProb": 0.3333333333333
+            }
+          ]
+        }
+      }
+    },
+    "informed_multinomial_eq_ineq": {
+      "analysis": "InformedMultinomialTestBayesian",
+      "dataset": "debug.csv",
+      "status": "complete",
+      "options": {
+        "bayesFactorType": "BF10",
+        "bfComparison": "Null",
+        "bfVsHypothesis": "Model 1",
+        "bridgeSamples": 10000,
+        "count": "",
+        "descriptivesDisplay": "counts",
+        "descriptivesPlot": false,
+        "descriptivesTable": true,
+        "factor": "facFive",
+        "includeEncompassingModel": true,
+        "includeNullModel": true,
+        "mcmcBurnin": 200,
+        "mcmcSamples": 1000,
+        "models": [
+          {
+            "modelName": [
+              "Model 1"
+            ],
+            "syntax": "1 = 2 < 3 < 4 = 5"
+          }
+        ],
+        "plotHeight": 320,
+        "plotWidth": 480,
+        "posteriorPlot": false,
+        "posteriorPlotCiCoverage": 0.95,
+        "priorCounts": [
+          {
+            "levels": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "priorModelProbability": [
+          {
+            "levels": [
+              "Null",
+              "Encompassing",
+              "Model 1"
+            ],
+            "name": "data 1",
+            "values": [
+              "1",
+              "1",
+              "1"
+            ]
+          }
+        ],
+        "seed": 1,
+        "sequentialAnalysisNumberOfSteps": 10,
+        "sequentialAnalysisPlot": false,
+        "sequentialAnalysisPlotType": "bayesFactor",
+        "setSeed": true
+      },
+      "tables": {
+        "descriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "fact",
+              "title": "facFive",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed counts",
+              "type": "integer"
+            }
+          ],
+          "rows": [
+            {
+              "fact": "1",
+              "observed": 20
+            },
+            {
+              "fact": "2",
+              "observed": 20
+            },
+            {
+              "fact": "3",
+              "observed": 20
+            },
+            {
+              "fact": "4",
+              "observed": 20
+            },
+            {
+              "fact": "5",
+              "observed": 20
+            }
+          ]
+        },
+        "summaryTable": {
+          "title": "Bayesian evaluation of multinomial order constraints",
+          "columns": [
+            {
+              "name": "model",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "marglik",
+              "title": "Log marglik",
+              "type": "number"
+            },
+            {
+              "name": "marglikError",
+              "title": "Error",
+              "type": "number"
+            },
+            {
+              "name": "marglikPrec",
+              "title": "Error %",
+              "type": "number"
+            },
+            {
+              "name": "priorProb",
+              "title": "P(M)",
+              "type": "number"
+            },
+            {
+              "name": "postProb",
+              "title": "P(M|Data)",
+              "type": "number"
+            },
+            {
+              "name": "bfInclusion",
+              "title": "BF<sub>M<\/sub>",
+              "type": "number"
+            },
+            {
+              "name": "bf",
+              "title": "BF₁₀",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "bf": 1,
+              "bfInclusion": 46.211479620006,
+              "marglik": -8.882497991614,
+              "marglikError": "",
+              "marglikPrec": "",
+              "model": "Null",
+              "postProb": 0.9585161041361,
+              "priorProb": 0.3333333333333
+            },
+            {
+              "bf": 0.001566891755494,
+              "bfInclusion": 0.003008300100949,
+              "marglik": -15.341159387149,
+              "marglikError": "",
+              "marglikPrec": "",
+              "model": "Encompassing",
+              "postProb": 0.001501890981079,
+              "priorProb": 0.3333333333333
+            },
+            {
+              "bf": 0.04171239764285,
+              "bfInclusion": 0.08329428216171,
+              "marglik": -12.059454880394,
+              "marglikError": 3.035365817283e-05,
+              "marglikPrec": 0.5509,
+              "model": "Model 1",
+              "postProb": 0.0399820048828,
+              "priorProb": 0.3333333333333
+            }
+          ]
+        }
+      }
+    },
+    "ab_test_bayesian": {
+      "analysis": "ABTestBayesian",
+      "dataset": "ab_test.csv",
+      "source": "classic_r_math_offline",
+      "status": "complete",
+      "options": {
+        "y1": "y1",
+        "n1": "n1",
+        "y2": "y2",
+        "n2": "n2",
+        "bayesFactorType": "BF10",
+        "bayesFactorOrder": "nullModelTop",
+        "normalPriorMean": 0,
+        "normalPriorSd": 1,
+        "priorModelProbabilityEqual": 0.5,
+        "priorModelProbabilityGreater": 0.25,
+        "priorModelProbabilityLess": 0.25,
+        "priorModelProbabilityTwoSided": 0,
+        "descriptivesTable": true,
+        "samples": 10000,
+        "setSeed": true,
+        "seed": 1
+      },
+      "tables": {
+        "abTestBayesianTable": {
+          "title": "Bayesian A/B Test",
+          "columns": [
+            {
+              "name": "Models",
+              "title": "Models",
+              "type": "string"
+            },
+            {
+              "name": "prior_prob",
+              "title": "P(M)",
+              "type": "number"
+            },
+            {
+              "name": "post_prob",
+              "title": "P(M|data)",
+              "type": "number"
+            },
+            {
+              "name": "BF",
+              "title": "BF10",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "Models": "Log odds ratio = 0",
+              "prior_prob": 0.5,
+              "post_prob": 0.1106330811653,
+              "BF": 1
+            },
+            {
+              "Models": "Log odds ratio > 0",
+              "prior_prob": 0.25,
+              "post_prob": 0.8833557472105,
+              "BF": 15.969106851329
+            },
+            {
+              "Models": "Log odds ratio < 0",
+              "prior_prob": 0.25,
+              "post_prob": 0.006011171624109,
+              "BF": 0.1086686108855
+            }
+          ]
+        },
+        "abTestDescriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "group",
+              "title": "Group",
+              "type": "string"
+            },
+            {
+              "name": "counts",
+              "title": "Counts",
+              "type": "integer"
+            },
+            {
+              "name": "total",
+              "title": "Total",
+              "type": "integer"
+            },
+            {
+              "name": "proportion",
+              "title": "Proportion",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "group": "Group 1",
+              "counts": 14,
+              "total": 50,
+              "proportion": 0.28
+            },
+            {
+              "group": "Group 2",
+              "counts": 27,
+              "total": 50,
+              "proportion": 0.54
+            }
+          ]
+        }
+      }
+    },
+    "informed_binomial_bayes": {
+      "analysis": "InformedBinomialTestBayesian",
+      "dataset": "informed_binom.csv",
+      "source": "classic_r_math_offline",
+      "status": "complete",
+      "options": {
+        "factor": "group",
+        "successes": "successes",
+        "sampleSize": "total",
+        "bayesFactorType": "BF10",
+        "bfComparison": "Null",
+        "bfVsHypothesis": "Model 1",
+        "bridgeSamples": 1000,
+        "mcmcBurnin": 500,
+        "mcmcSamples": 5000,
+        "descriptivesDisplay": "counts",
+        "descriptivesTable": true,
+        "includeNullModel": true,
+        "includeEncompassingModel": true,
+        "models": [
+          {
+            "modelName": [
+              "Model 1"
+            ],
+            "syntax": "A < B < C < D"
+          }
+        ],
+        "priorCounts": [
+          {
+            "levels": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "name": "data 1",
+            "values": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "levels": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "name": "data 2",
+            "values": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "priorModelProbability": [
+          {
+            "levels": [
+              "Null",
+              "Encompassing",
+              "Model 1"
+            ],
+            "name": "data 1",
+            "values": [
+              "1",
+              "1",
+              "1"
+            ]
+          }
+        ],
+        "setSeed": true,
+        "seed": 1
+      },
+      "tables": {
+        "summaryTable": {
+          "title": "Bayesian evaluation of binomial order constraints",
+          "columns": [
+            {
+              "name": "model",
+              "title": "",
+              "type": "string"
+            },
+            {
+              "name": "marglik",
+              "title": "Log marglik",
+              "type": "number"
+            },
+            {
+              "name": "marglikError",
+              "title": "Error",
+              "type": "number"
+            },
+            {
+              "name": "marglikPrec",
+              "title": "Error %",
+              "type": "number"
+            },
+            {
+              "name": "priorProb",
+              "title": "P(M)",
+              "type": "number"
+            },
+            {
+              "name": "postProb",
+              "title": "P(M|Data)",
+              "type": "number"
+            },
+            {
+              "name": "bfInclusion",
+              "title": "BF_M",
+              "type": "number"
+            },
+            {
+              "name": "bf",
+              "title": "BF10",
+              "type": "number"
+            }
+          ],
+          "rows": [
+            {
+              "model": "Null",
+              "marglik": -24.321413103816,
+              "marglikError": null,
+              "marglikPrec": null,
+              "priorProb": 0.3333333333333,
+              "postProb": 3.489767485092e-06,
+              "bfInclusion": 6.979559327223e-06,
+              "bf": 1
+            },
+            {
+              "model": "Encompassing",
+              "marglik": -14.854288266817,
+              "marglikError": null,
+              "marglikPrec": null,
+              "priorProb": 0.3333333333333,
+              "postProb": 0.04511454359109,
+              "bfInclusion": 0.09449205302749,
+              "bf": 12927.664603391439
+            },
+            {
+              "model": "Model 1",
+              "marglik": -11.801905197943,
+              "marglikError": 6.989328265551e-05,
+              "marglikPrec": 0.836,
+              "priorProb": 0.3333333333333,
+              "postProb": 0.9548819666414,
+              "bfInclusion": 42.328173262899,
+              "bf": 273623.37769513018
+            }
+          ]
+        },
+        "descriptivesTable": {
+          "title": "Descriptives",
+          "columns": [
+            {
+              "name": "fact",
+              "title": "group",
+              "type": "string"
+            },
+            {
+              "name": "observed",
+              "title": "Observed counts",
+              "type": "integer"
+            },
+            {
+              "name": "size",
+              "title": "Sample size",
+              "type": "integer"
+            }
+          ],
+          "rows": [
+            {
+              "fact": "A",
+              "observed": 10,
+              "size": 40
+            },
+            {
+              "fact": "B",
+              "observed": 18,
+              "size": 40
+            },
+            {
+              "fact": "C",
+              "observed": 25,
+              "size": 40
+            },
+            {
+              "fact": "D",
+              "observed": 32,
+              "size": 40
+            }
+          ]
+        }
+      }
+    }
+  }
+}

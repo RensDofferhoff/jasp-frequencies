@@ -1,0 +1,69 @@
+{
+  "default_dataset": "debug.csv",
+  "analyses": {
+    "BinomialTest": {
+      "options": {
+        "variables": ["contBinom", "facGender"]
+      }
+    },
+    "MultinomialTest": {
+      "options": {
+        "factor": "facFive"
+      }
+    },
+    "ContingencyTables": {
+      "options": {
+        "rows": ["facGender"],
+        "columns": ["facExperim"]
+      }
+    },
+    "RegressionLogLinear": {
+      "options": {
+        "factors": ["facGender", "facExperim"]
+      }
+    },
+    "BinomialTestBayesian": {
+      "options": {
+        "variables": ["contBinom"]
+      }
+    },
+    "ABTestBayesian": {
+      "dataset": "ab_test.csv",
+      "options": {
+        "y1": "y1",
+        "n1": "n1",
+        "y2": "y2",
+        "n2": "n2"
+      }
+    },
+    "MultinomialTestBayesian": {
+      "options": {
+        "factor": "facFive"
+      }
+    },
+    "InformedMultinomialTestBayesian": {
+      "options": {
+        "factor": "facFive"
+      }
+    },
+    "InformedBinomialTestBayesian": {
+      "dataset": "informed_binom.csv",
+      "options": {
+        "factor": "group",
+        "successes": "successes",
+        "sampleSize": "total"
+      }
+    },
+    "ContingencyTablesBayesian": {
+      "options": {
+        "rows": ["facGender"],
+        "columns": ["facExperim"]
+      }
+    },
+    "RegressionLogLinearBayesian": {
+      "options": {
+        "factors": ["facGender", "facExperim"]
+      }
+    }
+  }
+}
