@@ -155,14 +155,14 @@ def _ab_seq_step(
 ) -> dict[str, list[Any]]:
     jb = import_jaspbayes()
     hyps: list[tuple[str, int, float]] = []
-    if p_eq > 0.0:
-        hyps.append(("H0", 3, p_eq))
+    if p_two > 0.0:
+        hyps.append(("H1", 0, p_two))
     if p_gt > 0.0:
         hyps.append(("H+", 1, p_gt))
     if p_lt > 0.0:
         hyps.append(("H-", 2, p_lt))
-    if p_two > 0.0:
-        hyps.append(("H1", 0, p_two))
+    if p_eq > 0.0:
+        hyps.append(("H0", 3, p_eq))
 
     n_vec: list[float] = [float(a + b) for a, b in zip(n1_seq, n2_seq)]
     traj: dict[str, list[float]] = {nm: [p0] for nm, _, p0 in hyps}
@@ -415,6 +415,45 @@ def _ab_prior_curve(what: AbPriorPlotType, mu_psi: float, sigma_psi: float) -> t
     return xx, kde(xx)
 
 
+def _ab_exact_logor_posterior(
+    xx: np.ndarray,
+    y1: int,
+    n1: int,
+    y2: int,
+    n2: int,
+    mu_psi: float,
+    sigma_psi: float,
+    psi_mean: float,
+    psi_sd: float,
+) -> np.ndarray:
+    """Exact 1D numerical marginalization of `p(psi | y1, n1, y2, n2)` over `beta ~ N(0, 1)`."""
+    b = np.linspace(-8.0, 8.0, 201)
+
+    def _log_unnorm(psi_vec: np.ndarray) -> np.ndarray:
+        eta1 = b[:, None] - 0.5 * psi_vec[None, :]
+        eta2 = b[:, None] + 0.5 * psi_vec[None, :]
+        log_int = (
+            y1 * eta1
+            - n1 * np.logaddexp(0.0, eta1)
+            + y2 * eta2
+            - n2 * np.logaddexp(0.0, eta2)
+            - 0.5 * (b[:, None] ** 2)
+            - 0.5 * ((psi_vec[None, :] - mu_psi) / sigma_psi) ** 2
+        )
+        m = np.max(log_int, axis=0)
+        area_b = np.trapezoid(np.exp(log_int - m), b, axis=0)
+        return m + np.log(np.maximum(area_b, 1e-300))
+
+    span = max(float(psi_sd), 0.1)
+    norm_lo = min(float(xx[0]), float(psi_mean) - 7.0 * span)
+    norm_hi = max(float(xx[-1]), float(psi_mean) + 7.0 * span)
+    norm_grid = np.linspace(norm_lo, norm_hi, 301)
+    log_norm_vals = _log_unnorm(norm_grid)
+    m_all = float(np.max(log_norm_vals))
+    log_z = m_all + math.log(max(float(np.trapezoid(np.exp(log_norm_vals - m_all), norm_grid)), 1e-300))
+    return np.exp(_log_unnorm(xx) - log_z)
+
+
 def _ab_posterior_curves(
     what: AbPlotType,
     y1: int,
@@ -425,17 +464,6 @@ def _ab_posterior_curves(
     sigma_psi: float,
     fit: dict[str, Any],
 ) -> dict[str, Any]:
-    psi_pts, p1_pts, p2_pts, w = _ab_posterior_quad_grid(
-        y1, n1, y2, n2, mu_psi, sigma_psi
-    )
-    if what == "p1P2":
-        xx = np.linspace(0.002, 0.998, 250)
-        _, pr1 = _ab_prior_curve("p1", mu_psi, sigma_psi)
-        _, pr2 = _ab_prior_curve("p2", mu_psi, sigma_psi)
-        po1 = stats.gaussian_kde(p1_pts, weights=w)(xx)
-        po2 = stats.gaussian_kde(p2_pts, weights=w)(xx)
-        return {"xx": xx, "y_list": [pr1, po1, pr2, po2]}
-
     if what == "logOddsRatio":
         med = float(fit["psi_median"])
         ci_lo = float(fit["psi_ci_lower"])
@@ -446,7 +474,9 @@ def _ab_posterior_curves(
         )
         xx = np.linspace(min(pr_lo, po_lo), max(pr_hi, po_hi), 260)
         pr_y = stats.norm.pdf(xx, loc=mu_psi, scale=sigma_psi)
-        po_y = stats.gaussian_kde(psi_pts, weights=w)(xx)
+        po_y = _ab_exact_logor_posterior(
+            xx, y1, n1, y2, n2, mu_psi, sigma_psi, float(fit["psi_mean"]), float(fit["psi_sd"])
+        )
         return {
             "xx": xx,
             "prior": pr_y,
@@ -465,8 +495,12 @@ def _ab_posterior_curves(
         hi = min(200.0, max(math.exp(mu_psi + 1.6 * sigma_psi), ci_hi * 1.4))
         xx = np.linspace(lo, hi, 260)
         pr_y = stats.norm.pdf(np.log(xx), loc=mu_psi, scale=sigma_psi) / xx
-        or_pts = np.exp(np.clip(psi_pts, -10.0, 10.0))
-        po_y = stats.gaussian_kde(np.log(or_pts), weights=w)(np.log(xx)) / xx
+        po_y = (
+            _ab_exact_logor_posterior(
+                np.log(xx), y1, n1, y2, n2, mu_psi, sigma_psi, float(fit["psi_mean"]), float(fit["psi_sd"])
+            )
+            / xx
+        )
         return {
             "xx": xx,
             "prior": pr_y,
@@ -476,6 +510,17 @@ def _ab_posterior_curves(
             "ci_hi": ci_hi,
             "null_x": 1.0,
         }
+
+    psi_pts, p1_pts, p2_pts, w = _ab_posterior_quad_grid(
+        y1, n1, y2, n2, mu_psi, sigma_psi
+    )
+    if what == "p1P2":
+        xx = np.linspace(0.002, 0.998, 250)
+        _, pr1 = _ab_prior_curve("p1", mu_psi, sigma_psi)
+        _, pr2 = _ab_prior_curve("p2", mu_psi, sigma_psi)
+        po1 = stats.gaussian_kde(p1_pts, weights=w, bw_method=0.15)(xx)
+        po2 = stats.gaussian_kde(p2_pts, weights=w, bw_method=0.15)(xx)
+        return {"xx": xx, "y_list": [pr1, po1, pr2, po2]}
 
     if what == "relativeRisk":
         vals_raw = p2_pts / np.maximum(p1_pts, 1e-15)
@@ -487,10 +532,13 @@ def _ab_posterior_curves(
         x_lo = max(1e-3, min(q_lo, pr_lo))
         x_hi = max(q_hi, pr_hi)
         xx = np.linspace(x_lo, x_hi, 260)
-        vals_kde = np.clip(vals_raw, 1e-4, max(100.0, x_hi * 1.25))
-        pr_kde = np.clip(pr_raw, 1e-4, max(100.0, x_hi * 1.25))
-        pr_y = stats.gaussian_kde(pr_kde, weights=w_pr)(xx)
-        po_y = stats.gaussian_kde(vals_kde, weights=w)(xx)
+        log_xx = np.log(xx)
+        pr_y = stats.gaussian_kde(
+            np.log(np.maximum(pr_raw, 1e-12)), weights=w_pr, bw_method=0.15
+        )(log_xx) / xx
+        po_y = stats.gaussian_kde(
+            np.log(np.maximum(vals_raw, 1e-12)), weights=w, bw_method=0.15
+        )(log_xx) / xx
         return {
             "xx": xx,
             "prior": pr_y,
@@ -509,8 +557,8 @@ def _ab_posterior_curves(
     q_lo, q_hi = _weighted_quantile(vals, w, [0.002, 0.998])
     pr_lo, pr_hi = _weighted_quantile(pr_vals, w_pr, [0.05, 0.95])
     xx = np.linspace(max(-1.0, min(q_lo, pr_lo)), min(1.0, max(q_hi, pr_hi)), 260)
-    pr_y = stats.gaussian_kde(pr_vals, weights=w_pr)(xx)
-    po_y = stats.gaussian_kde(vals, weights=w)(xx)
+    pr_y = stats.gaussian_kde(pr_vals, weights=w_pr, bw_method=0.15)(xx)
+    po_y = stats.gaussian_kde(vals, weights=w, bw_method=0.15)(xx)
     return {
         "xx": xx,
         "prior": pr_y,
