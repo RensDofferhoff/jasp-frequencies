@@ -155,9 +155,9 @@ def _binom_test_step(
 
 @jasp.step(cache="auto")
 def _binom_ci_step(
-    counts: int, n_tot: int, test_val: float, alt_scipy: str, ci_level: float
+    counts: int, n_tot: int, alt_scipy: str, ci_level: float
 ) -> tuple[float, float]:
-    res = stats.binomtest(k=int(counts), n=int(n_tot), p=float(test_val), alternative=alt_scipy)
+    res = stats.binomtest(k=int(counts), n=int(n_tot), alternative=alt_scipy)
     ci = res.proportion_ci(confidence_level=float(ci_level), method="exact")
     return (float(ci.low), float(ci.high))
 
@@ -226,6 +226,7 @@ def _binom_bayes_seq_step(
     return {"n": ns, "bf10": bf10s, "log_bf10": lbfs}
 
 
+@jasp.step(cache="auto")
 def _binom_bayes_pp_data(
     counts: int,
     n_tot: int,
@@ -234,6 +235,7 @@ def _binom_bayes_pp_data(
     a: float,
     b: float,
     ci_level: float = 0.95,
+    bf_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if a == 1.0 and b == 1.0:
         theta = np.linspace(0.0, 1.0, 600)
@@ -244,16 +246,17 @@ def _binom_bayes_pp_data(
     prior = np.zeros_like(theta)
     post = np.zeros_like(theta)
 
-    jb = import_jaspbayes()
-    bf_summary = jb.binomial_bf(
-        int(counts),
-        int(n_tot),
-        theta0=float(theta0),
-        prior_a=float(a),
-        prior_b=float(b),
-        alternative=to_scipy_alternative(alt),
-        ci_level=float(ci_level),
-    )
+    if bf_summary is None:
+        jb = import_jaspbayes()
+        bf_summary = jb.binomial_bf(
+            int(counts),
+            int(n_tot),
+            theta0=float(theta0),
+            prior_a=float(a),
+            prior_b=float(b),
+            alternative=to_scipy_alternative(alt),
+            ci_level=float(ci_level),
+        )
 
     if alt == "twoSided":
         post = stats.beta.pdf(theta, post_a, post_b)
@@ -385,14 +388,14 @@ def binomial_test(data: jasp.Dataset, opts: BinomialTestOptions) -> jasp.Report:
             if opts.vovk_sellke:
                 row_obj["vovk_sellke"] = vovk_sellke_mpr(res["p"])
             if opts.ci:
-                lo, hi = _binom_ci_step(cnt, n_tot, test_val, alt_scipy, opts.ci_level)
+                lo, hi = _binom_ci_step(cnt, n_tot, alt_scipy, opts.ci_level)
                 row_obj["lower_ci"] = lo
                 row_obj["upper_ci"] = hi
             rows.append(row_obj)
 
             if opts.descriptives_plot:
                 plo, phi = _binom_ci_step(
-                    cnt, n_tot, test_val, "two-sided", opts.descriptives_plot_ci_level
+                    cnt, n_tot, "two-sided", opts.descriptives_plot_ci_level
                 )
                 p_props.append(res["proportion"])
                 p_lo.append(plo)
@@ -576,12 +579,13 @@ def binomial_test_bayesian(
                     "n_tot": n_tot,
                     "bf10": bf_res["bf10"],
                     "log_bf10": bf_res["log_bf10"],
+                    "bf_res": bf_res,
                     "is_level": [item == lv for item in seq_labels],
                 }
             )
             if opts.descriptives_plot:
                 plo, phi = _binom_ci_step(
-                    cnt, n_tot, test_val, "two-sided", opts.descriptives_plot_ci_level
+                    cnt, n_tot, "two-sided", opts.descriptives_plot_ci_level
                 )
                 p_props.append(prop)
                 p_lo.append(plo)
@@ -625,7 +629,13 @@ def binomial_test_bayesian(
                 if math.isnan(inf["log_bf10"]):
                     raise ValueError("The Bayes factor cannot be computed.")
                 pp = _binom_bayes_pp_data(
-                    inf["cnt"], inf["n_tot"], test_val, opts.alternative, prior_a, prior_b
+                    inf["cnt"],
+                    inf["n_tot"],
+                    test_val,
+                    opts.alternative,
+                    prior_a,
+                    prior_b,
+                    bf_summary=inf["bf_res"],
                 )
                 spec_pp = plot_prior_posterior_at(
                     x=pp["x"],

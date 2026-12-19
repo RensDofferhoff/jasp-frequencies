@@ -249,8 +249,7 @@ def _parse_dirichlet_priors(
     return vals
 
 
-@jasp.step(cache="auto")
-def _inf_mult_fit_step(
+def _inf_mult_fit_impl(
     counts: list[int],
     alphas: list[float],
     lvls: list[str],
@@ -289,8 +288,23 @@ def _inf_mult_fit_step(
     }
 
 
-@jasp.step(cache="auto")
-def _inf_binom_fit_step(
+@jasp.step(cache="always")
+def _inf_mult_fit_step(
+    counts: list[int],
+    alphas: list[float],
+    lvls: list[str],
+    hr_str: str,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> dict[str, Any]:
+    return _inf_mult_fit_impl(
+        counts, alphas, lvls, hr_str, mcmc_samples, mcmc_burnin, bridge_samples, seed
+    )
+
+
+def _inf_binom_fit_impl(
     succ: list[int],
     trials: list[int],
     alphas: list[float],
@@ -333,11 +347,36 @@ def _inf_binom_fit_step(
     }
 
 
-@jasp.step(cache="auto")
-def _inf_mult_seq_step(
+@jasp.step(cache="always")
+def _inf_binom_fit_step(
+    succ: list[int],
+    trials: list[int],
+    alphas: list[float],
+    betas: list[float],
+    lvls: list[str],
+    hr_str: str,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> dict[str, Any]:
+    return _inf_binom_fit_impl(
+        succ,
+        trials,
+        alphas,
+        betas,
+        lvls,
+        hr_str,
+        mcmc_samples,
+        mcmc_burnin,
+        bridge_samples,
+        seed,
+    )
+
+
+def _inf_mult_seq_base_impl(
     indiv_chr: list[str],
     lvls: list[str],
-    models_parsed: list[dict[str, str]],
     alphas: list[float],
     n_steps: int,
     mcmc_samples: int,
@@ -346,12 +385,10 @@ def _inf_mult_seq_step(
     seed: int,
 ) -> list[dict[str, Any]]:
     jb = import_jaspbayes()
-    n_tot = len(indiv_chr)
-    steps = _compute_steps(n_tot, n_steps)
+    steps = _compute_steps(len(indiv_chr), n_steps)
     lvls_map = {lv: i for i, lv in enumerate(lvls)}
     base_syn = ",".join(lvls)
-
-    out_rows: list[dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for st in steps:
         jasp.check_cancelled()
         cnts = [0] * len(lvls)
@@ -374,38 +411,94 @@ def _inf_mult_seq_step(
         except Exception:
             lml_h0 = float("nan")
             lml_he = float("nan")
-
-        out_rows.append({"model": "Null", "marglik": lml_h0, "step": st})
-        out_rows.append({"model": "Encompassing", "marglik": lml_he, "step": st})
-        for md in models_parsed:
-            sx = md["syntax"]
-            if not sx:
-                continue
-            try:
-                mr = jb.informed_multinomial_bf(
-                    cnts,
-                    alphas,
-                    lvls,
-                    sx,
-                    mcmc_samples=int(mcmc_samples),
-                    mcmc_burnin=int(mcmc_burnin),
-                    bridge_samples=int(bridge_samples),
-                    ci_level=0.95,
-                    seed=int(seed),
-                )
-                lml_hr = float(mr["log_marglik"])
-            except Exception:
-                lml_hr = float("nan")
-            out_rows.append({"model": md["modelName"], "marglik": lml_hr, "step": st})
-    return out_rows
+        out.append({"step": st, "null": lml_h0, "encompassing": lml_he})
+    return out
 
 
-@jasp.step(cache="auto")
-def _inf_binom_seq_step(
+@jasp.step(cache="always")
+def _inf_mult_seq_base_step(
+    indiv_chr: list[str],
+    lvls: list[str],
+    alphas: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    return _inf_mult_seq_base_impl(
+        indiv_chr, lvls, alphas, n_steps, mcmc_samples, mcmc_burnin, bridge_samples, seed
+    )
+
+
+def _inf_mult_seq_model_impl(
+    indiv_chr: list[str],
+    lvls: list[str],
+    hr_str: str,
+    alphas: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    jb = import_jaspbayes()
+    steps = _compute_steps(len(indiv_chr), n_steps)
+    lvls_map = {lv: i for i, lv in enumerate(lvls)}
+    out: list[dict[str, Any]] = []
+    for st in steps:
+        jasp.check_cancelled()
+        cnts = [0] * len(lvls)
+        for item in indiv_chr[:st]:
+            cnts[lvls_map[item]] += 1
+        try:
+            mr = jb.informed_multinomial_bf(
+                cnts,
+                alphas,
+                lvls,
+                str(hr_str),
+                mcmc_samples=int(mcmc_samples),
+                mcmc_burnin=int(mcmc_burnin),
+                bridge_samples=int(bridge_samples),
+                ci_level=0.95,
+                seed=int(seed),
+            )
+            lml_hr = float(mr["log_marglik"])
+        except Exception:
+            lml_hr = float("nan")
+        out.append({"step": st, "marglik": lml_hr})
+    return out
+
+
+@jasp.step(cache="always")
+def _inf_mult_seq_model_step(
+    indiv_chr: list[str],
+    lvls: list[str],
+    hr_str: str,
+    alphas: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    return _inf_mult_seq_model_impl(
+        indiv_chr,
+        lvls,
+        hr_str,
+        alphas,
+        n_steps,
+        mcmc_samples,
+        mcmc_burnin,
+        bridge_samples,
+        seed,
+    )
+
+
+def _inf_binom_seq_base_impl(
     indiv_fac: list[str],
     indiv_succ: list[int],
     lvls: list[str],
-    models_parsed: list[dict[str, str]],
     a_vec: list[float],
     b_vec: list[float],
     n_steps: int,
@@ -415,12 +508,10 @@ def _inf_binom_seq_step(
     seed: int,
 ) -> list[dict[str, Any]]:
     jb = import_jaspbayes()
-    n_tot = len(indiv_fac)
-    steps = _compute_steps(n_tot, n_steps)
+    steps = _compute_steps(len(indiv_fac), n_steps)
     lvls_map = {lv: i for i, lv in enumerate(lvls)}
     base_syn = ",".join(lvls)
-
-    out_rows: list[dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for st in steps:
         jasp.check_cancelled()
         succ_v = [0] * len(lvls)
@@ -448,32 +539,110 @@ def _inf_binom_seq_step(
         except Exception:
             lml_h0 = float("nan")
             lml_he = float("nan")
+        out.append({"step": st, "null": lml_h0, "encompassing": lml_he})
+    return out
 
-        out_rows.append({"model": "Null", "marglik": lml_h0, "step": st})
-        out_rows.append({"model": "Encompassing", "marglik": lml_he, "step": st})
-        for md in models_parsed:
-            sx = md["syntax"]
-            if not sx:
-                continue
-            try:
-                mr = jb.informed_binomial_bf(
-                    succ_v,
-                    size_v,
-                    a_vec,
-                    b_vec,
-                    lvls,
-                    sx,
-                    mcmc_samples=int(mcmc_samples),
-                    mcmc_burnin=int(mcmc_burnin),
-                    bridge_samples=int(bridge_samples),
-                    ci_level=0.95,
-                    seed=int(seed),
-                )
-                lml_hr = float(mr["log_marglik"])
-            except Exception:
-                lml_hr = float("nan")
-            out_rows.append({"model": md["modelName"], "marglik": lml_hr, "step": st})
-    return out_rows
+
+@jasp.step(cache="always")
+def _inf_binom_seq_base_step(
+    indiv_fac: list[str],
+    indiv_succ: list[int],
+    lvls: list[str],
+    a_vec: list[float],
+    b_vec: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    return _inf_binom_seq_base_impl(
+        indiv_fac,
+        indiv_succ,
+        lvls,
+        a_vec,
+        b_vec,
+        n_steps,
+        mcmc_samples,
+        mcmc_burnin,
+        bridge_samples,
+        seed,
+    )
+
+
+def _inf_binom_seq_model_impl(
+    indiv_fac: list[str],
+    indiv_succ: list[int],
+    lvls: list[str],
+    hr_str: str,
+    a_vec: list[float],
+    b_vec: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    jb = import_jaspbayes()
+    steps = _compute_steps(len(indiv_fac), n_steps)
+    lvls_map = {lv: i for i, lv in enumerate(lvls)}
+    out: list[dict[str, Any]] = []
+    for st in steps:
+        jasp.check_cancelled()
+        succ_v = [0] * len(lvls)
+        size_v = [0] * len(lvls)
+        for f_val, s_val in zip(indiv_fac[:st], indiv_succ[:st]):
+            idx = lvls_map[f_val]
+            size_v[idx] += 1
+            succ_v[idx] += int(s_val)
+        try:
+            mr = jb.informed_binomial_bf(
+                succ_v,
+                size_v,
+                a_vec,
+                b_vec,
+                lvls,
+                str(hr_str),
+                mcmc_samples=int(mcmc_samples),
+                mcmc_burnin=int(mcmc_burnin),
+                bridge_samples=int(bridge_samples),
+                ci_level=0.95,
+                seed=int(seed),
+            )
+            lml_hr = float(mr["log_marglik"])
+        except Exception:
+            lml_hr = float("nan")
+        out.append({"step": st, "marglik": lml_hr})
+    return out
+
+
+@jasp.step(cache="always")
+def _inf_binom_seq_model_step(
+    indiv_fac: list[str],
+    indiv_succ: list[int],
+    lvls: list[str],
+    hr_str: str,
+    a_vec: list[float],
+    b_vec: list[float],
+    n_steps: int,
+    mcmc_samples: int,
+    mcmc_burnin: int,
+    bridge_samples: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    return _inf_binom_seq_model_impl(
+        indiv_fac,
+        indiv_succ,
+        lvls,
+        hr_str,
+        a_vec,
+        b_vec,
+        n_steps,
+        mcmc_samples,
+        mcmc_burnin,
+        bridge_samples,
+        seed,
+    )
 
 
 def _emit_summary_table(
@@ -766,8 +935,9 @@ def informed_multinomial_test_bayesian(
     pmp_map = _parse_prior_model_probs(opts.prior_model_probability)
     models_parsed = opts.models
     seed_val = int(opts.seed) if opts.set_seed else 42
+    mult_fit_fn = _inf_mult_fit_step if opts.set_seed else _inf_mult_fit_impl
 
-    m0 = _inf_mult_fit_step(
+    m0 = mult_fit_fn(
         counts_vec,
         alphas,
         lvls,
@@ -782,7 +952,7 @@ def informed_multinomial_test_bayesian(
         if not md["syntax"]:
             rest_fits.append({"name": md["modelName"], "model": None})
         else:
-            mr = _inf_mult_fit_step(
+            mr = mult_fit_fn(
                 counts_vec,
                 alphas,
                 lvls,
@@ -877,10 +1047,11 @@ def informed_multinomial_test_bayesian(
                 title="Sequential analysis",
             )
         else:
-            seq_rows = _inf_mult_seq_step(
+            base_fn = _inf_mult_seq_base_step if opts.set_seed else _inf_mult_seq_base_impl
+            model_fn = _inf_mult_seq_model_step if opts.set_seed else _inf_mult_seq_model_impl
+            base_seq = base_fn(
                 indiv_chr,
                 lvls,
-                models_parsed,
                 alphas,
                 opts.sequential_analysis_number_of_steps,
                 opts.mcmc_samples,
@@ -888,6 +1059,32 @@ def informed_multinomial_test_bayesian(
                 opts.bridge_samples,
                 seed_val,
             )
+            model_seqs: list[tuple[str, dict[int, float]]] = []
+            for md in models_parsed:
+                sx = md["syntax"]
+                if not sx:
+                    continue
+                ms = model_fn(
+                    indiv_chr,
+                    lvls,
+                    sx,
+                    alphas,
+                    opts.sequential_analysis_number_of_steps,
+                    opts.mcmc_samples,
+                    opts.mcmc_burnin,
+                    opts.bridge_samples,
+                    seed_val,
+                )
+                model_seqs.append((md["modelName"], {int(r["step"]): float(r["marglik"]) for r in ms}))
+            seq_rows: list[dict[str, Any]] = []
+            for br in base_seq:
+                st = int(br["step"])
+                seq_rows.append({"model": "Null", "marglik": float(br["null"]), "step": st})
+                seq_rows.append(
+                    {"model": "Encompassing", "marglik": float(br["encompassing"]), "step": st}
+                )
+                for mname, by_step in model_seqs:
+                    seq_rows.append({"model": mname, "marglik": by_step[st], "step": st})
             _emit_sequential_plots(report, seq_rows, pmp_map, opts)
 
     return report
@@ -1016,8 +1213,9 @@ def informed_binomial_test_bayesian(
     pmp_map = _parse_prior_model_probs(opts.prior_model_probability)
     models_parsed = opts.models
     seed_val = int(opts.seed) if opts.set_seed else 42
+    binom_fit_fn = _inf_binom_fit_step if opts.set_seed else _inf_binom_fit_impl
 
-    m0 = _inf_binom_fit_step(
+    m0 = binom_fit_fn(
         succ_v,
         size_v,
         a_vec,
@@ -1034,7 +1232,7 @@ def informed_binomial_test_bayesian(
         if not md["syntax"]:
             rest_fits.append({"name": md["modelName"], "model": None})
         else:
-            mr = _inf_binom_fit_step(
+            mr = binom_fit_fn(
                 succ_v,
                 size_v,
                 a_vec,
@@ -1134,11 +1332,12 @@ def informed_binomial_test_bayesian(
                 title="Sequential analysis",
             )
         else:
-            seq_rows = _inf_binom_seq_step(
+            base_fn = _inf_binom_seq_base_step if opts.set_seed else _inf_binom_seq_base_impl
+            model_fn = _inf_binom_seq_model_step if opts.set_seed else _inf_binom_seq_model_impl
+            base_seq = base_fn(
                 indiv_fac,
                 indiv_succ_bin,
                 lvls,
-                models_parsed,
                 a_vec,
                 b_vec,
                 opts.sequential_analysis_number_of_steps,
@@ -1147,6 +1346,34 @@ def informed_binomial_test_bayesian(
                 opts.bridge_samples,
                 seed_val,
             )
+            model_seqs: list[tuple[str, dict[int, float]]] = []
+            for md in models_parsed:
+                sx = md["syntax"]
+                if not sx:
+                    continue
+                ms = model_fn(
+                    indiv_fac,
+                    indiv_succ_bin,
+                    lvls,
+                    sx,
+                    a_vec,
+                    b_vec,
+                    opts.sequential_analysis_number_of_steps,
+                    opts.mcmc_samples,
+                    opts.mcmc_burnin,
+                    opts.bridge_samples,
+                    seed_val,
+                )
+                model_seqs.append((md["modelName"], {int(r["step"]): float(r["marglik"]) for r in ms}))
+            seq_rows: list[dict[str, Any]] = []
+            for br in base_seq:
+                st = int(br["step"])
+                seq_rows.append({"model": "Null", "marglik": float(br["null"]), "step": st})
+                seq_rows.append(
+                    {"model": "Encompassing", "marglik": float(br["encompassing"]), "step": st}
+                )
+                for mname, by_step in model_seqs:
+                    seq_rows.append({"model": mname, "marglik": by_step[st], "step": st})
             _emit_sequential_plots(report, seq_rows, pmp_map, opts)
 
     return report

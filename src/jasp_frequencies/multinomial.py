@@ -272,33 +272,30 @@ def _prepare_multinomial_counts(
 
 @jasp.step(cache="auto")
 def _multinom_chisq_step(
-    counts_vec: list[int], hyps: dict[str, list[float]]
-) -> dict[str, dict[str, Any]]:
+    counts_vec: list[int], h: list[float]
+) -> dict[str, Any]:
     obs = np.asarray(counts_vec, dtype=np.float64)
     n_tot = float(np.sum(obs))
-    out: dict[str, dict[str, Any]] = {}
-    for nm, h in hyps.items():
-        h_arr = np.asarray(h, dtype=np.float64)
-        exp_arr = h_arr * (n_tot / float(np.sum(h_arr)))
-        df = max(len(counts_vec) - 1, 0)
-        warn: str | None = None
-        if np.any(exp_arr < 5.0):
-            warn = "Chi-squared approximation may be incorrect."
-        if df == 0:
-            chisq, pval = float("nan"), float("nan")
-        elif np.any((exp_arr == 0.0) & (obs > 0.0)):
-            chisq, pval = float("inf"), 0.0
-        else:
-            res = stats.chisquare(f_obs=obs, f_exp=exp_arr)
-            chisq, pval = float(res.statistic), float(res.pvalue)
-        out[nm] = {
-            "chisq": chisq,
-            "df": int(df),
-            "p": pval,
-            "expected": exp_arr.tolist(),
-            "warn": warn,
-        }
-    return out
+    h_arr = np.asarray(h, dtype=np.float64)
+    exp_arr = h_arr * (n_tot / float(np.sum(h_arr)))
+    df = max(len(counts_vec) - 1, 0)
+    warn: str | None = None
+    if np.any(exp_arr < 5.0):
+        warn = "Chi-squared approximation may be incorrect."
+    if df == 0:
+        chisq, pval = float("nan"), float("nan")
+    elif np.any((exp_arr == 0.0) & (obs > 0.0)):
+        chisq, pval = float("inf"), 0.0
+    else:
+        res = stats.chisquare(f_obs=obs, f_exp=exp_arr)
+        chisq, pval = float(res.statistic), float(res.pvalue)
+    return {
+        "chisq": chisq,
+        "df": int(df),
+        "p": pval,
+        "expected": exp_arr.tolist(),
+        "warn": warn,
+    }
 
 
 @jasp.step(cache="auto")
@@ -324,25 +321,22 @@ def _multinom_ci_step(
 
 @jasp.step(cache="auto")
 def _multinom_bayes_step(
-    counts_vec: list[int], hyps: dict[str, list[float]], alphas: list[float]
-) -> dict[str, dict[str, Any]]:
+    counts_vec: list[int], h: list[float], alphas: list[float]
+) -> dict[str, Any]:
     jb = import_jaspbayes()
     n_tot = float(sum(counts_vec))
-    out: dict[str, dict[str, Any]] = {}
-    for nm, h in hyps.items():
-        res = jb.multinomial_bf(
-            [int(c) for c in counts_vec],
-            alphas=[float(a) for a in alphas],
-            thetas=[float(t) for t in h],
-            ci_level=0.95,
-        )
-        expected = [float(cat["expected_prop"]) * n_tot for cat in res["categories"]]
-        out[nm] = {
-            "bf10": float(res["bf10"]),
-            "log_bf10": float(res["log_bf10"]),
-            "expected": expected,
-        }
-    return out
+    res = jb.multinomial_bf(
+        [int(c) for c in counts_vec],
+        alphas=[float(a) for a in alphas],
+        thetas=[float(t) for t in h],
+        ci_level=0.95,
+    )
+    expected = [float(cat["expected_prop"]) * n_tot for cat in res["categories"]]
+    return {
+        "bf10": float(res["bf10"]),
+        "log_bf10": float(res["log_bf10"]),
+        "expected": expected,
+    }
 
 
 def _build_multinom_desc_table(
@@ -465,7 +459,7 @@ def multinomial_test(data: jasp.Dataset, opts: MultinomialTestOptions) -> jasp.R
         return report
 
     prep = _prepare_multinomial_counts(data, opts)
-    res = _multinom_chisq_step(prep["counts"], prep["hyps"])
+    res = {nm: _multinom_chisq_step(prep["counts"], h) for nm, h in prep["hyps"].items()}
 
     cols: list[jasp.TableColumn] = [
         jasp.TableColumn(key="case", label="", type="string"),
@@ -553,7 +547,10 @@ def multinomial_test_bayesian(
                 )
             alphas = vals
 
-    res = _multinom_bayes_step(prep["counts"], prep["hyps"], alphas)
+    res = {
+        nm: _multinom_bayes_step(prep["counts"], h, alphas)
+        for nm, h in prep["hyps"].items()
+    }
 
     bf_lbl = bf_col_label(opts.bayes_factor_type, "twoSided")
     cols = [

@@ -320,33 +320,31 @@ def _fit_poisson_glm(x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
 def _loglin_fit_step(
     counts: list[float],
     factor_indices: list[list[int]],
-    lvls_by_fac: list[list[str]],
+    factor_n_levels: list[int],
     term_indices: list[list[int]],
-    disp_names: list[str],
 ) -> dict[str, Any]:
     y = np.asarray(counts, dtype=np.float64)
     n = len(y)
     cols: list[np.ndarray] = [np.ones(n, dtype=np.float64)]
-    coef_names: list[str] = ["(Intercept)"]
-    term_col_ranges: list[tuple[int, int, str]] = []
+    coef_specs: list[list[tuple[int, int]]] = [[]]
+    term_col_ranges: list[tuple[int, int, list[int]]] = []
 
     for term in term_indices:
         start = len(cols)
-        term_label = " ✻ ".join(disp_names[fi] for fi in term)
-        non_ref_lists = [list(range(1, len(lvls_by_fac[fi]))) for fi in term]
+        non_ref_lists = [list(range(1, factor_n_levels[fi])) for fi in term]
         # Match R model.matrix ordering: first factor varies fastest
         for combo_rev in itertools.product(*reversed(non_ref_lists)):
             combo = list(reversed(combo_rev))
             col_vec = np.ones(n, dtype=np.float64)
-            parts: list[str] = []
+            spec_pairs: list[tuple[int, int]] = []
             for fi, li in zip(term, combo):
                 f_arr = np.asarray(factor_indices[fi], dtype=np.int64)
                 col_vec *= (f_arr == li).astype(np.float64)
-                parts.append(f"{disp_names[fi]} = {lvls_by_fac[fi][li]}")
+                spec_pairs.append((fi, li))
             cols.append(col_vec)
-            coef_names.append("*".join(parts))
+            coef_specs.append(spec_pairs)
         end = len(cols)
-        term_col_ranges.append((start, end, term_label))
+        term_col_ranges.append((start, end, list(term)))
 
     x_full = np.column_stack(cols)
 
@@ -356,7 +354,7 @@ def _loglin_fit_step(
     prev_df = null_fit["res_df"]
     anova_rows: list[dict[str, Any]] = [
         {
-            "name": "NULL",
+            "term": None,
             "df": None,
             "dev": None,
             "res_df": int(prev_df),
@@ -366,7 +364,7 @@ def _loglin_fit_step(
     ]
 
     full_fit = null_fit
-    for idx, (_start, end, t_lbl) in enumerate(term_col_ranges):
+    for idx, (_start, end, term_spec) in enumerate(term_col_ranges):
         fit_k = _fit_poisson_glm(x_full[:, :end], y)
         df_k = prev_df - fit_k["res_df"]
         dev_k = max(0.0, prev_dev - fit_k["res_dev"])
@@ -374,7 +372,7 @@ def _loglin_fit_step(
         r_dev = 0.0 if abs(fit_k["res_dev"]) < 1e-4 else float(fit_k["res_dev"])
         anova_rows.append(
             {
-                "name": t_lbl,
+                "term": term_spec,
                 "df": int(df_k),
                 "dev": float(dev_k),
                 "res_df": int(fit_k["res_df"]),
@@ -389,7 +387,7 @@ def _loglin_fit_step(
 
     return {
         "anova": anova_rows,
-        "coef_names": coef_names,
+        "coef_specs": coef_specs,
         "est": full_fit["est"].tolist(),
         "se": full_fit["se"].tolist(),
         "z": full_fit["z"].tolist(),
@@ -397,8 +395,7 @@ def _loglin_fit_step(
     }
 
 
-@jasp.step(cache="auto")
-def _bloglin_bf_step(
+def _bloglin_bf_impl(
     counts: list[float],
     factor_levels: list[int],
     factor_indices: list[list[int]],
@@ -433,6 +430,33 @@ def _bloglin_bf_step(
     return res
 
 
+@jasp.step(cache="always")
+def _bloglin_bf_step(
+    counts: list[float],
+    factor_levels: list[int],
+    factor_indices: list[list[int]],
+    term_indices: list[list[int]],
+    prior_shape: float,
+    prior_scale: float,
+    n_samples: int,
+    n_burnin: int,
+    ci_level: float,
+    seed: int,
+) -> dict[str, Any]:
+    return _bloglin_bf_impl(
+        counts,
+        factor_levels,
+        factor_indices,
+        term_indices,
+        prior_shape,
+        prior_scale,
+        n_samples,
+        n_burnin,
+        ci_level,
+        seed,
+    )
+
+
 @jasp.analysis("RegressionLogLinear")
 def regression_log_linear(
     data: jasp.Dataset, opts: RegressionLogLinearOptions
@@ -454,10 +478,12 @@ def regression_log_linear(
     fit_res = _loglin_fit_step(
         prep["counts"],
         prep["factor_indices"],
-        prep["lvls_by_fac"],
+        prep["factor_levels"],
         prep["term_indices"],
-        prep["disp_names"],
     )
+
+    disp_names = prep["disp_names"]
+    lvls_by_fac = prep["lvls_by_fac"]
 
     anv_cols: list[jasp.TableColumn] = [
         jasp.TableColumn(key="name", label="", type="string"),
@@ -474,7 +500,17 @@ def regression_log_linear(
 
     anv_rows: list[dict[str, Any]] = []
     for row in fit_res["anova"]:
-        rr = dict(row)
+        term_spec = row["term"]
+        rr = {
+            "name": "NULL"
+            if term_spec is None
+            else " ✻ ".join(disp_names[fi] for fi in term_spec),
+            "df": row["df"],
+            "dev": row["dev"],
+            "res_df": row["res_df"],
+            "res_dev": row["res_dev"],
+            "p": row["p"],
+        }
         if opts.vovk_sellke:
             rr["vovk_sellke"] = (
                 vovk_sellke_mpr(row["p"]) if row["p"] is not None else None
@@ -514,13 +550,21 @@ def regression_log_linear(
             )
 
         c_rows: list[dict[str, Any]] = []
-        for nm, est_v, se_v, zv, pv in zip(
-            fit_res["coef_names"],
+        for spec_pairs, est_v, se_v, zv, pv in zip(
+            fit_res["coef_specs"],
             fit_res["est"],
             fit_res["se"],
             fit_res["z"],
             fit_res["p"],
         ):
+            nm = (
+                "(Intercept)"
+                if not spec_pairs
+                else "*".join(
+                    f"{disp_names[fi]} = {lvls_by_fac[fi][li]}"
+                    for fi, li in spec_pairs
+                )
+            )
             rr: dict[str, Any] = {"name": nm, "coeff": est_v, "se": se_v}
             if opts.regression_coefficients_ci:
                 rr["lower"] = (
@@ -576,9 +620,23 @@ def regression_log_linear_bayesian(
     )
     n_burnin = int(0.2 * n_samples)
     seed_val = int(opts.seed) if opts.set_seed else 1
+    need_main_ci = (
+        opts.regression_coefficients_estimates and opts.regression_coefficients_ci
+    )
+    need_sub_ci = (
+        opts.regression_coefficients_submodel and opts.regression_coefficients_submodel_ci
+    )
     ci_lvl = opts.regression_coefficients_ci_level
+    sub_ci = opts.regression_coefficients_submodel_ci_level
+    if need_main_ci:
+        primary_ci = ci_lvl
+    elif need_sub_ci:
+        primary_ci = sub_ci
+    else:
+        primary_ci = 0.95
 
-    bcct_res = _bloglin_bf_step(
+    bloglin_fn = _bloglin_bf_step if opts.set_seed else _bloglin_bf_impl
+    bcct_res = bloglin_fn(
         prep["counts"],
         prep["factor_levels"],
         prep["factor_indices"],
@@ -587,7 +645,7 @@ def regression_log_linear_bayesian(
         opts.prior_scale,
         n_samples,
         n_burnin,
-        ci_lvl,
+        primary_ci,
         seed_val,
     )
 
@@ -688,9 +746,9 @@ def regression_log_linear_bayesian(
         if sub_no < 1 or sub_no > len(submodels):
             raise ValueError("Submodel specified is not within possible submodels.")
 
-        sub_ci = opts.regression_coefficients_submodel_ci_level
-        if abs(sub_ci - ci_lvl) > 1e-9:
-            sub_res = _bloglin_bf_step(
+        if need_main_ci and need_sub_ci and abs(sub_ci - primary_ci) > 1e-9:
+            # jaspbayes_rs.loglinear_bf computes CIs in Rust and does not return raw draws.
+            sub_res = bloglin_fn(
                 prep["counts"],
                 prep["factor_levels"],
                 prep["factor_indices"],

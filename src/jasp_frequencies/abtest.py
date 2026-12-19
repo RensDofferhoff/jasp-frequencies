@@ -213,26 +213,16 @@ def _ab_rob_step(
     sg_hi: float,
     mu_steps: int,
     sg_steps: int,
-    bftype: AbRobBFType,
 ) -> dict[str, list[float]]:
     jb = import_jaspbayes()
     mu_seq = np.linspace(float(mu_lo), float(mu_hi), int(mu_steps))
     sg_seq = np.linspace(float(sg_lo), float(sg_hi), int(sg_steps))
 
-    key_map = {
-        "BF10": "log_bf10",
-        "BF01": "log_bf10",
-        "BF+0": "log_bf_plus_0",
-        "BF0+": "log_bf_plus_0",
-        "BF-0": "log_bf_minus_0",
-        "BF0-": "log_bf_minus_0",
-    }
-    bf_key = key_map[bftype]
-    invert = bftype in {"BF01", "BF0+", "BF0-"}
-
     mu_out: list[float] = []
     sg_out: list[float] = []
-    bf_out: list[float] = []
+    lbf10_out: list[float] = []
+    lbfp_out: list[float] = []
+    lbfm_out: list[float] = []
     for s_val in sg_seq.tolist():
         for m_val in mu_seq.tolist():
             jasp.check_cancelled()
@@ -248,12 +238,18 @@ def _ab_rob_step(
                 prior_probs=[float(p_two), float(p_gt), float(p_lt), float(p_eq)],
                 ci_level=0.95,
             )
-            lbf = float(fit[bf_key])
-            val = safe_exp(-lbf) if invert else safe_exp(lbf)
             mu_out.append(float(m_val))
             sg_out.append(float(s_val))
-            bf_out.append(val)
-    return {"mu": mu_out, "sigma": sg_out, "bf": bf_out}
+            lbf10_out.append(float(fit["log_bf10"]))
+            lbfp_out.append(float(fit["log_bf_plus_0"]))
+            lbfm_out.append(float(fit["log_bf_minus_0"]))
+    return {
+        "mu": mu_out,
+        "sigma": sg_out,
+        "log_bf10": lbf10_out,
+        "log_bf_plus_0": lbfp_out,
+        "log_bf_minus_0": lbfm_out,
+    }
 
 
 def _ab_what_label(what: str) -> str:
@@ -383,7 +379,7 @@ def _ab_posterior_quad_grid(
     return psi_pts, p1, p2, w
 
 
-def _ab_prior_curve(what: AbPriorPlotType, mu_psi: float, sigma_psi: float) -> tuple[np.ndarray, np.ndarray]:
+def _ab_prior_curve_impl(what: AbPriorPlotType, mu_psi: float, sigma_psi: float) -> tuple[np.ndarray, np.ndarray]:
     if what == "logOddsRatio":
         xx = np.linspace(mu_psi - 3.5 * sigma_psi, mu_psi + 3.5 * sigma_psi, 250)
         yy = stats.norm.pdf(xx, loc=mu_psi, scale=sigma_psi)
@@ -413,6 +409,11 @@ def _ab_prior_curve(what: AbPriorPlotType, mu_psi: float, sigma_psi: float) -> t
         xx = np.linspace(q_lo, q_hi, 250)
     kde = stats.gaussian_kde(vals, weights=w)
     return xx, kde(xx)
+
+
+@jasp.step(cache="auto")
+def _ab_prior_curve(what: AbPriorPlotType, mu_psi: float, sigma_psi: float) -> tuple[np.ndarray, np.ndarray]:
+    return _ab_prior_curve_impl(what, mu_psi, sigma_psi)
 
 
 def _ab_exact_logor_posterior(
@@ -454,6 +455,7 @@ def _ab_exact_logor_posterior(
     return np.exp(_log_unnorm(xx) - log_z)
 
 
+@jasp.step(cache="auto")
 def _ab_posterior_curves(
     what: AbPlotType,
     y1: int,
@@ -516,8 +518,8 @@ def _ab_posterior_curves(
     )
     if what == "p1P2":
         xx = np.linspace(0.002, 0.998, 250)
-        _, pr1 = _ab_prior_curve("p1", mu_psi, sigma_psi)
-        _, pr2 = _ab_prior_curve("p2", mu_psi, sigma_psi)
+        _, pr1 = _ab_prior_curve_impl("p1", mu_psi, sigma_psi)
+        _, pr2 = _ab_prior_curve_impl("p2", mu_psi, sigma_psi)
         po1 = stats.gaussian_kde(p1_pts, weights=w, bw_method=0.15)(xx)
         po2 = stats.gaussian_kde(p2_pts, weights=w, bw_method=0.15)(xx)
         return {"xx": xx, "y_list": [pr1, po1, pr2, po2]}
@@ -898,13 +900,26 @@ def ab_test_bayesian(
             sg_hi,
             opts.bf_robustness_plot_steps_prior_mean,
             opts.bf_robustness_plot_steps_prior_sd,
-            opts.bf_robustness_plot_type,
         )
+        bftype = opts.bf_robustness_plot_type
+        key_map = {
+            "BF10": "log_bf10",
+            "BF01": "log_bf10",
+            "BF+0": "log_bf_plus_0",
+            "BF0+": "log_bf_plus_0",
+            "BF-0": "log_bf_minus_0",
+            "BF0-": "log_bf_minus_0",
+        }
+        invert = bftype in {"BF01", "BF0+", "BF0-"}
+        bf_vals = [
+            safe_exp(-lbf) if invert else safe_exp(lbf)
+            for lbf in rob[key_map[bftype]]
+        ]
         spec_rob = plot_ab_robustness_heatmap(
             mu_vals=rob["mu"],
             sigma_vals=rob["sigma"],
-            bf_vals=rob["bf"],
-            bf_label=opts.bf_robustness_plot_type,
+            bf_vals=bf_vals,
+            bf_label=bftype,
             width=opts.plot_width,
             height=opts.plot_height,
         )

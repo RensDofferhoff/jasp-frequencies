@@ -653,8 +653,7 @@ def _ct_chisq_step(mat_list: list[list[float]]) -> dict[str, Any]:
     }
 
 
-@jasp.step(cache="auto")
-def _ct_bayes_fit_step(
+def _ct_bayes_fit_impl(
     counts_flat: list[int],
     n_rows: int,
     n_cols: int,
@@ -692,6 +691,27 @@ def _ct_bayes_fit_step(
         "log_or_draws": list(res.get("log_or_draws") or []),
         "cramers_v_draws": list(res.get("cramers_v_draws") or []),
     }
+
+
+@jasp.step(cache="always")
+def _ct_bayes_fit_step(
+    counts_flat: list[int],
+    n_rows: int,
+    n_cols: int,
+    sampling_model: SamplingModel,
+    prior_concentration: float,
+    alternative: str,
+    seed: int,
+) -> dict[str, Any]:
+    return _ct_bayes_fit_impl(
+        counts_flat,
+        n_rows,
+        n_cols,
+        sampling_model,
+        prior_concentration,
+        alternative,
+        seed,
+    )
 
 
 def _summarize_lor_ci(
@@ -1611,8 +1631,9 @@ def contingency_tables_bayesian(
                     )
                     continue
                 flat = [int(x) for x in mat.ravel(order="C").tolist()]
+                ct_fit_fn = _ct_bayes_fit_step if opts.set_seed else _ct_bayes_fit_impl
                 fits.append(
-                    _ct_bayes_fit_step(
+                    ct_fit_fn(
                         flat,
                         int(mat.shape[0]),
                         int(mat.shape[1]),
