@@ -10,6 +10,7 @@ import numpy as np
 import polars as pl
 
 import jasp
+import jasp_bayes as jbayes
 import jasp_graphs as jg
 
 AlternativeQML = Literal["twoSided", "greater", "less"]
@@ -17,13 +18,7 @@ _CLEAN_ID_RE = re.compile(r"[^A-Za-z0-9_\-]+")
 
 
 def import_jaspbayes() -> Any:
-    try:
-        import jaspbayes_rs as jb  # type: ignore[import-not-found]
-    except ImportError as exc:
-        raise RuntimeError(
-            "jaspbayes_rs is required for Bayesian Frequencies analyses."
-        ) from exc
-    return jb
+    return jbayes.import_jaspbayes("Bayesian Frequencies analyses")
 
 
 def unwrap_qml(val: Any) -> Any:
@@ -79,12 +74,7 @@ def to_jg_hypothesis(alternative: str) -> jg.Hypothesis:
     return "two-sided"
 
 
-def to_scipy_alternative(alternative: str) -> Literal["two-sided", "greater", "less"]:
-    if alternative == "greater":
-        return "greater"
-    if alternative == "less":
-        return "less"
-    return "two-sided"
+to_scipy_alternative = jbayes.normalize_hypothesis
 
 
 def clean_id(text: str) -> str:
@@ -97,61 +87,13 @@ def make_footnotes(texts: Sequence[str | None]) -> list[jasp.Footnote]:
     return [jasp.Footnote(id=f"fn{i}", text=t) for i, t in enumerate(clean, start=1)]
 
 
-def vovk_sellke_mpr(p: float) -> float:
-    """Vovk-Sellke Maximum p-Ratio: 1 / (-e * p * ln(p)) for p < 1/e, else 1.0."""
-    if not math.isfinite(p) or p < 0.0:
-        return float("nan")
-    if p == 0.0:
-        return float("inf")
-    inv_e = 1.0 / math.e
-    if p >= inv_e:
-        return 1.0
-    return 1.0 / (-math.e * p * math.log(p))
-
-
-def safe_exp(x: float) -> float:
-    if math.isnan(x):
-        return float("nan")
-    if x > 709.78:
-        return float("inf")
-    if x < -745.0:
-        return 0.0
-    return math.exp(x)
-
-
-def recode_bf(
-    bf10: float, bf_type: jg.BFType = "BF10", *, log_bf10: float | None = None
-) -> float:
-    if math.isnan(bf10) or bf10 < 0.0:
-        if log_bf10 is not None and math.isfinite(log_bf10):
-            bf10 = math.exp(log_bf10) if log_bf10 < 709.0 else float("inf")
-        else:
-            return float("nan")
-    if bf_type == "LogBF10":
-        if log_bf10 is not None and not math.isnan(log_bf10):
-            return float(log_bf10)
-        if math.isinf(bf10):
-            return float("inf")
-        if bf10 == 0.0:
-            return float("-inf")
-        return math.log(bf10)
-    if bf_type == "BF01":
-        if log_bf10 is not None and math.isfinite(log_bf10):
-            if -log_bf10 > 709.0:
-                return float("inf")
-            if -log_bf10 < -745.0:
-                return 0.0
-            return math.exp(-log_bf10)
-        if math.isinf(bf10):
-            return 0.0
-        if bf10 == 0.0:
-            return float("inf")
-        return 1.0 / bf10
-    return float(bf10)
+vovk_sellke_mpr = jbayes.vovk_sellke_mpr
+safe_exp = jbayes.safe_exp
+recode_bf = jbayes.recode_bf
 
 
 def bf_col_label(bf_type: jg.BFType = "BF10", alternative: str = "twoSided") -> str:
-    return jg.bf_symbol(bf_type, to_jg_hypothesis(alternative))
+    return jbayes.bf_header(bf_type, alternative=alternative)
 
 
 def parse_formula_num(val: Any, default: float = float("nan"), name: str = "value") -> float:

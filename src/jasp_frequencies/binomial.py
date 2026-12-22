@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy import stats
 
 import jasp
+import jasp_bayes as jbayes
 import jasp_graphs as jg
 
 from ._common import (
@@ -201,29 +202,18 @@ def _binom_bayes_seq_step(
     prior_b: float,
 ) -> dict[str, list[Any]]:
     jb = import_jaspbayes()
-    n_tot = len(is_level)
-    ns: list[int] = []
-    bf10s: list[float] = []
-    lbfs: list[float] = []
-    cum_c = 0
-    for idx, flag in enumerate(is_level, start=1):
-        if (idx % 64) == 0:
-            jasp.check_cancelled()
-        if flag:
-            cum_c += 1
-        res = jb.binomial_bf(
-            cum_c,
-            idx,
-            theta0=float(theta0),
-            prior_a=float(prior_a),
-            prior_b=float(prior_b),
-            alternative=alt_scipy,
-            ci_level=0.95,
-        )
-        ns.append(idx)
-        bf10s.append(float(res["bf10"]))
-        lbfs.append(float(res["log_bf10"]))
-    return {"n": ns, "bf10": bf10s, "log_bf10": lbfs}
+    res = jb.binomial_sequential(
+        [bool(flag) for flag in is_level],
+        theta0=float(theta0),
+        prior_a=float(prior_a),
+        prior_b=float(prior_b),
+        alternative=alt_scipy,
+    )
+    return {
+        "n": [int(v) for v in res["n"]],
+        "bf10": [float(v) for v in res["bf10"]],
+        "log_bf10": [float(v) for v in res["log_bf10"]],
+    }
 
 
 @jasp.step(cache="auto")
@@ -676,10 +666,8 @@ def binomial_test_bayesian(
                 if any(math.isinf(v) for v in seq_res["bf10"]):
                     raise ValueError("One or more Bayes factors are infinite.")
                 if seq_res["n"]:
-                    spec_seq = jg.bf_sequential(
-                        n=seq_res["n"],
-                        bf10=seq_res["bf10"],
-                        log_bf10=seq_res["log_bf10"],
+                    spec_seq = jbayes.build_sequential_chart(
+                        seq_res,
                         hypothesis=hyp_jg,
                         bf_type=opts.bayes_factor_type,
                         show_pizza=True,
