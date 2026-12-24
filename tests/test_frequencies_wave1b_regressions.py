@@ -240,3 +240,27 @@ def test_freq_p2_cmh_nonunit_or_footnote_and_ab_log_heatmap(tmp_path: Path) -> N
     assert "log₁₀(" in rob_spec["layer"][0]["encoding"]["color"]["title"]
     assert rob_spec["layer"][0]["encoding"]["x"]["sort"] == ["-0.50", "0.00", "0.50"]
     assert rob_spec["layer"][0]["encoding"]["y"]["sort"] == ["1.50", "1.00", "0.50"]
+
+
+def test_binomial_declarative_max_levels_constraint(tmp_path: Path) -> None:
+    """BinomialTest allows filtered >50-declared Enum with <=50 observed levels, rejects >50 observed levels."""
+    enum60 = pl.Enum([f"L{i}" for i in range(60)])
+    df_ok = pl.DataFrame(
+        {"cat": pl.Series("cat", ["L5", "L5", "L5", "L10", "L10"], dtype=enum60)}
+    )
+    res = jasp.run_analysis(
+        binomial_test,
+        jasp.Dataset.from_polars(df_ok, tmp_path / "binom_ok.arrow"),
+        {"variables": ["cat"]},
+    )
+    assert res.document.status == "complete"
+
+    df_51 = pl.DataFrame({"cat": [f"L{i}" for i in range(51)]})
+    with pytest.raises(jasp.OptionValidationError) as exc_max:
+        jasp.run_analysis(
+            binomial_test,
+            jasp.Dataset.from_polars(df_51, tmp_path / "binom_51.arrow"),
+            {"variables": ["cat"]},
+        )
+    assert exc_max.value.errors[0].option == "variables"
+    assert exc_max.value.errors[0].code == "max_levels"

@@ -41,8 +41,8 @@ from .plots import plot_binom_descriptives, plot_prior_posterior_at
 class BinomialTestOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
-    variables: list[str] = Field(default_factory=list)
-    counts: str = ""
+    variables: list[str] = jasp.Vars(max_levels=50)
+    counts: str = jasp.Var()
     test_value: Any = Field(default="0.5", alias="testValue")
     alternative: AlternativeQML = "twoSided"
     ci: bool = False
@@ -74,8 +74,8 @@ class BinomialTestOptions(BaseModel):
 class BinomialTestBayesianOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
-    variables: list[str] = Field(default_factory=list)
-    counts: str = ""
+    variables: list[str] = jasp.Vars(max_levels=50)
+    counts: str = jasp.Var()
     test_value: Any = Field(default="0.5", alias="testValue")
     alternative: AlternativeQML = "twoSided"
     prior_a: Any = Field(default="1", alias="priorA")
