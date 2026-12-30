@@ -13,6 +13,7 @@ from scipy.stats import contingency as scipy_contingency
 
 import jasp
 import jasp_graphs as jg
+import jasp_stats
 
 from ._common import (
     AlternativeQML,
@@ -639,8 +640,8 @@ def _summarize_lor_ci(
 ) -> tuple[float, float, float, float, float]:
     arr = np.asarray(draws, dtype=np.float64)
     arr = arr[np.isfinite(arr)]
-    m_lor = float(np.mean(arr))
-    s_lor = max(float(np.std(arr, ddof=1)), 1e-12)
+    m_lor, s_raw = jasp_stats.safe_mean_and_std(arr, ddof=1)
+    s_lor = max(s_raw, 1e-12) if math.isfinite(s_raw) else 1e-12
     lo_p = 0.5 * (1.0 - ci_level)
     hi_p = 1.0 - lo_p
     probs = np.array([lo_p, 0.5, hi_p], dtype=np.float64)

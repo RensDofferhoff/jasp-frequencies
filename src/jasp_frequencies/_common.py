@@ -19,12 +19,7 @@ def import_jaspbayes() -> Any:
     return jbayes.import_jaspbayes("Bayesian Frequencies analyses")
 
 
-def to_jg_hypothesis(alternative: str) -> jg.Hypothesis:
-    if alternative == "greater":
-        return "greater"
-    if alternative == "less":
-        return "less"
-    return "two-sided"
+to_jg_hypothesis = jbayes.normalize_hypothesis
 
 
 to_scipy_alternative = jbayes.normalize_hypothesis
@@ -40,68 +35,23 @@ def bf_col_label(bf_type: jg.BFType = "BF10", alternative: str = "twoSided") -> 
 
 def series_to_numeric(series: pl.Series) -> np.ndarray:
     """Defensively convert a Polars Series (including Categorical/Enum/String) to float64."""
-    if series.dtype in (
-        pl.Float32,
-        pl.Float64,
-        pl.Int8,
-        pl.Int16,
-        pl.Int32,
-        pl.Int64,
-        pl.UInt8,
-        pl.UInt16,
-        pl.UInt32,
-        pl.UInt64,
-        pl.Boolean,
-    ):
-        return series.cast(pl.Float64).fill_null(float("nan")).to_numpy()
-
-    out = np.full(len(series), np.nan, dtype=np.float64)
-    str_vals = series.cast(pl.String).to_list()
-    for idx, raw in enumerate(str_vals):
-        if raw is None:
-            continue
-        s = str(raw).strip()
-        if not s or s.lower() in {"na", "nan", "null", "none"}:
-            continue
-        try:
-            out[idx] = float(s)
-        except ValueError:
-            out[idx] = np.nan
-    return out
+    return (
+        jasp.series_to_numeric(series)
+        .fill_null(float("nan"))
+        .to_numpy()
+        .astype(np.float64, copy=False)
+    )
 
 
 def series_to_factor_labels(series: pl.Series) -> list[str | None]:
-    """Convert any Polars Series into clean string factor labels (preserving None for nulls)."""
-    if series.dtype in (
-        pl.Int8,
-        pl.Int16,
-        pl.Int32,
-        pl.Int64,
-        pl.UInt8,
-        pl.UInt16,
-        pl.UInt32,
-        pl.UInt64,
-    ):
-        return [None if v is None else str(int(v)) for v in series.to_list()]
-
-    if series.dtype in (pl.Float32, pl.Float64):
+    """Convert any Polars Series into clean string factor labels (preserving None for nulls/non-finite floats)."""
+    if series.dtype.is_float():
         vals = series.cast(pl.Float64).to_list()
-        finite_vals = [v for v in vals if v is not None and math.isfinite(v)]
-        all_int = all(v == int(v) for v in finite_vals)
-        out: list[str | None] = []
-        for v in vals:
-            if v is None or not math.isfinite(v):
-                out.append(None)
-            elif all_int:
-                out.append(str(int(v)))
-            else:
-                out.append(f"{v:g}")
-        return out
-
-    if series.dtype == pl.Boolean:
-        return [None if v is None else ("TRUE" if v else "FALSE") for v in series.to_list()]
-
-    return [None if v is None else str(v) for v in series.cast(pl.String).to_list()]
+        return [
+            None if (v is None or not math.isfinite(v)) else jasp.format_level_value(v)
+            for v in vals
+        ]
+    return jasp.series_to_factor_labels(series)
 
 
 def is_numeric_dtype(dtype: pl.DataType) -> bool:

@@ -12,6 +12,7 @@ from scipy import stats
 
 import jasp
 import jasp_graphs as jg
+import jasp_stats
 
 from ._common import (
     bf_col_label,
@@ -169,76 +170,31 @@ def _prepare_loglinear_data(
     }
 
 
-def _poisson_deviance(y: np.ndarray, mu: np.ndarray) -> float:
-    mu_safe = np.maximum(mu, 1e-15)
-    pos = y > 0.0
-    term = np.zeros_like(y, dtype=np.float64)
-    term[pos] = y[pos] * np.log(y[pos] / mu_safe[pos])
-    dev = 2.0 * float(np.sum(term - (y - mu_safe)))
-    return max(0.0, dev)
-
-
 def _fit_poisson_glm(x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
-    """Damped IRLS Poisson GLM matching R `stats::glm(..., family=poisson())`."""
-    n, p = x.shape
-    mu = np.maximum(y, 0.5)
-    eta = np.log(mu)
-    beta = np.zeros(p, dtype=np.float64)
-
-    # Identify independent columns via QR with tolerance
-    q_full, r_full = np.linalg.qr(x, mode="reduced")
-    diag_r = np.abs(np.diag(r_full))
-    tol = max(n, p) * np.finfo(np.float64).eps * (float(np.max(diag_r)) if len(diag_r) else 1.0)
-    keep_cols = [i for i, d in enumerate(diag_r) if d > tol]
-    x_red = x[:, keep_cols]
-    rank = len(keep_cols)
-
-    dev_prev = _poisson_deviance(y, mu)
-    beta_red = np.zeros(rank, dtype=np.float64)
-
-    for _ in range(60):
-        jasp.check_cancelled()
-        w = np.maximum(mu, 1e-12)
-        z = eta + (y - mu) / w
-        sw = np.sqrt(w)
-        xw = x_red * sw[:, None]
-        zw = z * sw
-        beta_new, _, _, _ = np.linalg.lstsq(xw, zw, rcond=None)
-        eta_new = np.clip(x_red @ beta_new, -30.0, 30.0)
-        mu_new = np.exp(eta_new)
-        dev_new = _poisson_deviance(y, mu_new)
-        beta_red = beta_new
-        eta = eta_new
-        mu = mu_new
-        if abs(dev_new - dev_prev) / (dev_new + 0.1) < 1e-11:
-            dev_prev = dev_new
-            break
-        dev_prev = dev_new
-
-    w_final = np.maximum(mu, 1e-12)
-    xtwx = x_red.T @ (w_final[:, None] * x_red)
-    try:
-        cov_red = np.linalg.inv(xtwx)
-    except np.linalg.LinAlgError:
-        cov_red = np.linalg.pinv(xtwx)
-    se_red = np.sqrt(np.maximum(np.diag(cov_red), 0.0))
-
-    est = np.full(p, np.nan, dtype=np.float64)
-    se = np.full(p, np.nan, dtype=np.float64)
-    z_vals = np.full(p, np.nan, dtype=np.float64)
-    p_vals = np.full(p, np.nan, dtype=np.float64)
-    for k, col_idx in enumerate(keep_cols):
-        est[col_idx] = float(beta_red[k])
-        se[col_idx] = float(se_red[k])
-        if se_red[k] > 0.0:
-            zv = float(beta_red[k] / se_red[k])
-            z_vals[col_idx] = zv
-            p_vals[col_idx] = float(2.0 * stats.norm.sf(abs(zv)))
+    """Damped IRLS Poisson GLM via `jasp_stats.fit_glm_irls` matching R `stats::glm(..., family=poisson())`."""
+    fit = jasp_stats.fit_glm_irls(
+        x,
+        y,
+        family="poisson",
+        link="log",
+        max_iter=60,
+        tol=1e-11,
+        has_intercept=True,
+        check_cancelled=jasp.check_cancelled,
+    )
+    est = fit.coef
+    se = fit.se
+    z_vals = np.full(len(est), np.nan, dtype=np.float64)
+    p_vals = np.full(len(est), np.nan, dtype=np.float64)
+    valid = np.isfinite(est) & np.isfinite(se) & (se > 0.0)
+    if np.any(valid):
+        z_vals[valid] = est[valid] / se[valid]
+        p_vals[valid] = 2.0 * stats.norm.sf(np.abs(z_vals[valid]))
 
     return {
-        "rank": rank,
-        "res_df": max(0, n - rank),
-        "res_dev": dev_prev,
+        "rank": fit.rank,
+        "res_df": fit.df_resid,
+        "res_dev": fit.deviance,
         "est": est,
         "se": se,
         "z": z_vals,
@@ -254,29 +210,33 @@ def _loglin_fit_step(
     term_indices: list[list[int]],
 ) -> dict[str, Any]:
     y = np.asarray(counts, dtype=np.float64)
-    n = len(y)
-    cols: list[np.ndarray] = [np.ones(n, dtype=np.float64)]
+    fac_names = [f"f{fi}" for fi in range(len(factor_n_levels))]
+    dm_data = {nm: factor_indices[fi] for fi, nm in enumerate(fac_names)}
+    dm_levels = {
+        nm: [str(li) for li in range(factor_n_levels[fi])]
+        for fi, nm in enumerate(fac_names)
+    }
+    dm_terms = [[fac_names[fi] for fi in tm] for tm in term_indices]
+    dm = jasp_stats.build_design_matrix(
+        dm_data,
+        dm_terms,
+        factors=fac_names,
+        factor_levels=dm_levels,
+        contrast="treatment",
+        ref=0,
+        intercept=True,
+    )
+    x_full = dm.X
+
     coef_specs: list[list[tuple[int, int]]] = [[]]
     term_col_ranges: list[tuple[int, int, list[int]]] = []
-
-    for term in term_indices:
-        start = len(cols)
+    for term, sl in zip(term_indices, dm.term_slices):
         non_ref_lists = [list(range(1, factor_n_levels[fi])) for fi in term]
         # Match R model.matrix ordering: first factor varies fastest
         for combo_rev in itertools.product(*reversed(non_ref_lists)):
             combo = list(reversed(combo_rev))
-            col_vec = np.ones(n, dtype=np.float64)
-            spec_pairs: list[tuple[int, int]] = []
-            for fi, li in zip(term, combo):
-                f_arr = np.asarray(factor_indices[fi], dtype=np.int64)
-                col_vec *= (f_arr == li).astype(np.float64)
-                spec_pairs.append((fi, li))
-            cols.append(col_vec)
-            coef_specs.append(spec_pairs)
-        end = len(cols)
-        term_col_ranges.append((start, end, list(term)))
-
-    x_full = np.column_stack(cols)
+            coef_specs.append(list(zip(term, combo)))
+        term_col_ranges.append((sl.start, sl.stop, list(term)))
 
     # Sequential Type-I ANOVA
     null_fit = _fit_poisson_glm(x_full[:, :1], y)

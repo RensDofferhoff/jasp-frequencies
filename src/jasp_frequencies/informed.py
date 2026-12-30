@@ -7,9 +7,10 @@ from typing import Any, Literal
 
 import numpy as np
 from pydantic import Field, field_validator
-from scipy import special, stats
+from scipy import stats
 
 import jasp
+import jasp_bayes as jbayes
 import jasp_graphs as jg
 
 from ._common import (
@@ -145,11 +146,7 @@ def _select_bf_comparison(
 
 
 def _post_probs_from_logml(logmls: list[float], priors: list[float]) -> np.ndarray:
-    log_u = np.log(np.asarray(priors, dtype=np.float64)) + np.asarray(
-        logmls, dtype=np.float64
-    )
-    log_z = float(special.logsumexp(log_u))
-    return np.exp(log_u - log_z)
+    return np.asarray(jbayes.compute_php_from_log_bfs(logmls, priors), dtype=np.float64)
 
 
 def _compute_steps(n_tot: int, n_steps: int) -> list[int]:
