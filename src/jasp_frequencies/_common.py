@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import re
 from typing import Any, Literal, Sequence
 
 import numpy as np
@@ -14,56 +13,10 @@ import jasp_bayes as jbayes
 import jasp_graphs as jg
 
 AlternativeQML = Literal["twoSided", "greater", "less"]
-_CLEAN_ID_RE = re.compile(r"[^A-Za-z0-9_\-]+")
 
 
 def import_jaspbayes() -> Any:
     return jbayes.import_jaspbayes("Bayesian Frequencies analyses")
-
-
-def unwrap_qml(val: Any) -> Any:
-    """Unwrap JASP QML payload dictionaries like `{'value': ..., 'types': ...}`."""
-    if isinstance(val, dict) and "value" in val and (
-        "types" in val or "optionKey" in val or len(val) <= 3
-    ):
-        return val["value"]
-    return val
-
-
-def coerce_str_list(val: Any) -> list[str]:
-    v = unwrap_qml(val)
-    if v is None:
-        return []
-    if isinstance(v, str):
-        return [v] if v else []
-    if isinstance(v, (list, tuple)):
-        out: list[str] = []
-        for item in v:
-            u = unwrap_qml(item)
-            if isinstance(u, str) and u:
-                out.append(u)
-        return out
-    return []
-
-
-def coerce_single_str(val: Any) -> str:
-    v = unwrap_qml(val)
-    if v is None:
-        return ""
-    if isinstance(v, (list, tuple)):
-        return str(unwrap_qml(v[0])) if v else ""
-    return str(v)
-
-
-def normalize_ci_level(val: Any) -> float:
-    if isinstance(val, bool):
-        return 0.95
-    if isinstance(val, (int, float)):
-        fv = float(val)
-        if 1.0 < fv <= 100.0:
-            return fv / 100.0
-        return fv
-    return float(val)
 
 
 def to_jg_hypothesis(alternative: str) -> jg.Hypothesis:
@@ -76,17 +29,6 @@ def to_jg_hypothesis(alternative: str) -> jg.Hypothesis:
 
 to_scipy_alternative = jbayes.normalize_hypothesis
 
-
-def clean_id(text: str) -> str:
-    out = _CLEAN_ID_RE.sub("_", str(text)).strip("_")
-    return out if out else "item"
-
-
-def make_footnotes(texts: Sequence[str | None]) -> list[jasp.Footnote]:
-    clean = [str(t).strip() for t in texts if t is not None and str(t).strip()]
-    return [jasp.Footnote(id=f"fn{i}", text=t) for i, t in enumerate(clean, start=1)]
-
-
 vovk_sellke_mpr = jbayes.vovk_sellke_mpr
 safe_exp = jbayes.safe_exp
 recode_bf = jbayes.recode_bf
@@ -94,15 +36,6 @@ recode_bf = jbayes.recode_bf
 
 def bf_col_label(bf_type: jg.BFType = "BF10", alternative: str = "twoSided") -> str:
     return jbayes.bf_header(bf_type, alternative=alternative)
-
-
-def parse_formula_num(val: Any, default: float = float("nan"), name: str = "value") -> float:
-    """Safely parse a numeric or QML FormulaField expression via `jasp.parse_formula_num`."""
-    return jasp.parse_formula_num(val, default=default, name=name)
-
-
-def raw_formula_str(val: Any, parsed_num: float) -> str:
-    return jasp.raw_formula_str(val, parsed_num)
 
 
 def series_to_numeric(series: pl.Series) -> np.ndarray:
@@ -236,18 +169,18 @@ def parse_model_terms(
 ) -> list[dict[str, Any]]:
     import itertools
 
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     out: list[dict[str, Any]] = []
     if isinstance(val, list) and val:
         for item in val:
             if isinstance(item, dict) and "components" in item:
-                comps = coerce_str_list(item.get("components"))
+                comps = jasp.qml.coerce_str_list(item.get("components"))
                 if comps:
                     out.append(
                         {"components": comps, "is_nuisance": bool(item.get("isNuisance", False))}
                     )
             else:
-                comps = coerce_str_list(item)
+                comps = jasp.qml.coerce_str_list(item)
                 if comps:
                     out.append({"components": comps, "is_nuisance": False})
     elif isinstance(val, str) and val.strip():
@@ -266,7 +199,7 @@ def parse_model_terms(
 
 
 def parse_layers(raw: Any) -> list[dict[str, Any]]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     out: list[dict[str, Any]] = []
     if not val:
         return out
@@ -277,19 +210,19 @@ def parse_layers(raw: Any) -> list[dict[str, Any]]:
     if isinstance(val, list):
         for i, el in enumerate(val, start=1):
             if isinstance(el, dict) and "variables" in el:
-                vars_list = coerce_str_list(el.get("variables"))
+                vars_list = jasp.qml.coerce_str_list(el.get("variables"))
                 nm = str(el.get("name") or f"Layer {i}")
                 if vars_list:
                     out.append({"name": nm, "variables": vars_list})
             else:
-                vars_list = coerce_str_list(el)
+                vars_list = jasp.qml.coerce_str_list(el)
                 if vars_list:
                     out.append({"name": f"Layer {i}", "variables": vars_list})
     return out
 
 
 def parse_table_widget(raw: Any) -> list[dict[str, Any]]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     if not val:
         return []
     if isinstance(val, dict) and "levels" in val and "values" in val:
@@ -328,7 +261,7 @@ def parse_table_widget(raw: Any) -> list[dict[str, Any]]:
 
 
 def parse_models_tab(raw: Any) -> list[dict[str, str]]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     if not isinstance(val, list):
         return []
     out: list[dict[str, str]] = []

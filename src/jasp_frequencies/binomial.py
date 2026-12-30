@@ -6,7 +6,7 @@ import math
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field
 from scipy import stats
 
 import jasp
@@ -16,15 +16,8 @@ import jasp_graphs as jg
 from ._common import (
     AlternativeQML,
     bf_col_label,
-    clean_id,
-    coerce_single_str,
-    coerce_str_list,
     import_jaspbayes,
     is_numeric_dtype,
-    make_footnotes,
-    normalize_ci_level,
-    parse_formula_num,
-    raw_formula_str,
     recode_bf,
     safe_exp,
     series_factor_levels,
@@ -38,75 +31,35 @@ from ._common import (
 from .plots import plot_binom_descriptives, plot_prior_posterior_at
 
 
-class BinomialTestOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    variables: list[str] = jasp.Vars(max_levels=50)
-    counts: str = jasp.Var()
-    test_value: Any = Field(default="0.5", alias="testValue")
+class BinomialTestOptions(jasp.OptionsModel):
+    variables: jasp.QmlVars = jasp.Vars(max_levels=50)
+    counts: jasp.QmlVar = jasp.Var()
+    test_value: Any = "0.5"
     alternative: AlternativeQML = "twoSided"
-    ci: bool = False
-    ci_level: float = Field(default=0.95, alias="ciLevel", gt=0.0, lt=1.0)
-    vovk_sellke: bool = Field(default=False, alias="vovkSellke")
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_plot_ci_level: float = Field(
-        default=0.95, alias="descriptivesPlotCiLevel", gt=0.0, lt=1.0
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        if "variables" in out:
-            out["variables"] = coerce_str_list(out["variables"])
-        if "counts" in out:
-            out["counts"] = coerce_single_str(out["counts"])
-        for k in ("ciLevel", "ci_level", "descriptivesPlotCiLevel", "descriptives_plot_ci_level"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    ci: jasp.QmlBool = False
+    ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    vovk_sellke: jasp.QmlBool = False
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_plot_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
 
-class BinomialTestBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    variables: list[str] = jasp.Vars(max_levels=50)
-    counts: str = jasp.Var()
-    test_value: Any = Field(default="0.5", alias="testValue")
+class BinomialTestBayesianOptions(jasp.OptionsModel):
+    variables: jasp.QmlVars = jasp.Vars(max_levels=50)
+    counts: jasp.QmlVar = jasp.Var()
+    test_value: Any = "0.5"
     alternative: AlternativeQML = "twoSided"
-    prior_a: Any = Field(default="1", alias="priorA")
-    prior_b: Any = Field(default="1", alias="priorB")
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    prior_posterior_plot: bool = Field(default=False, alias="priorPosteriorPlot")
-    prior_posterior_plot_additional_info: bool = Field(
-        default=True, alias="priorPosteriorPlotAdditionalInfo"
-    )
-    bf_sequential_plot: bool = Field(default=False, alias="bfSequentialPlot")
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_plot_ci_level: float = Field(
-        default=0.95, alias="descriptivesPlotCiLevel", gt=0.0, lt=1.0
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        if "variables" in out:
-            out["variables"] = coerce_str_list(out["variables"])
-        if "counts" in out:
-            out["counts"] = coerce_single_str(out["counts"])
-        for k in ("descriptivesPlotCiLevel", "descriptives_plot_ci_level"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    prior_a: Any = "1"
+    prior_b: Any = "1"
+    bayes_factor_type: jg.BFType = "BF10"
+    prior_posterior_plot: jasp.QmlBool = False
+    prior_posterior_plot_additional_info: jasp.QmlBool = True
+    bf_sequential_plot: jasp.QmlBool = False
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_plot_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
 
 def _validate_binom_counts(cnt_arr: np.ndarray) -> np.ndarray:
@@ -301,8 +254,8 @@ def binomial_test(data: jasp.Dataset, opts: BinomialTestOptions) -> jasp.Report:
         )
         return report
 
-    test_val = parse_formula_num(opts.test_value, 0.5, "testValue")
-    test_str = raw_formula_str(opts.test_value, test_val)
+    test_val = jasp.parse_formula_num(opts.test_value, 0.5, "testValue")
+    test_str = jasp.raw_formula_str(opts.test_value, test_val)
     _validate_binom_inputs(test_val, opts.alternative)
 
     alt_scipy = to_scipy_alternative(opts.alternative)
@@ -394,7 +347,7 @@ def binomial_test(data: jasp.Dataset, opts: BinomialTestOptions) -> jasp.Report:
         if opts.descriptives_plot:
             plot_payloads.append(
                 {
-                    "id": f"plots/descriptives_{idx}_{clean_id(v_disp)}",
+                    "id": jasp.safe_slug_id("plots/descriptives", v_disp, idx),
                     "title": f"Descriptives Plot — {v_disp}",
                     "var_disp": v_disp,
                     "lvls": lvls,
@@ -425,7 +378,7 @@ def binomial_test(data: jasp.Dataset, opts: BinomialTestOptions) -> jasp.Report:
         "Binomial Test",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes(fn_texts),
+        footnotes=fn_texts,
     )
 
     for pl_info in plot_payloads:
@@ -467,12 +420,12 @@ def binomial_test_bayesian(
         )
         return report
 
-    test_val = parse_formula_num(opts.test_value, 0.5, "testValue")
-    prior_a = parse_formula_num(opts.prior_a, 1.0, "priorA")
-    prior_b = parse_formula_num(opts.prior_b, 1.0, "priorB")
-    test_str = raw_formula_str(opts.test_value, test_val)
-    pa_str = raw_formula_str(opts.prior_a, prior_a)
-    pb_str = raw_formula_str(opts.prior_b, prior_b)
+    test_val = jasp.parse_formula_num(opts.test_value, 0.5, "testValue")
+    prior_a = jasp.parse_formula_num(opts.prior_a, 1.0, "priorA")
+    prior_b = jasp.parse_formula_num(opts.prior_b, 1.0, "priorB")
+    test_str = jasp.raw_formula_str(opts.test_value, test_val)
+    pa_str = jasp.raw_formula_str(opts.prior_a, prior_a)
+    pb_str = jasp.raw_formula_str(opts.prior_b, prior_b)
     _validate_binom_inputs(test_val, opts.alternative, prior_a, prior_b)
 
     alt_scipy = to_scipy_alternative(opts.alternative)
@@ -584,7 +537,7 @@ def binomial_test_bayesian(
         if opts.descriptives_plot:
             desc_payloads.append(
                 {
-                    "id": f"plots/descriptives_{idx}_{clean_id(v_disp)}",
+                    "id": jasp.safe_slug_id("plots/descriptives", v_disp, idx),
                     "title": f"Descriptives Plot — {v_disp}",
                     "var_disp": v_disp,
                     "lvls": lvls,
@@ -607,12 +560,12 @@ def binomial_test_bayesian(
         "Bayesian Binomial Test",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes([fn_txt]),
+        footnotes=[fn_txt],
     )
 
     if opts.prior_posterior_plot or opts.bf_sequential_plot:
         for idx, inf in enumerate(level_infos, start=1):
-            tag = f"{idx}_{clean_id(inf['v_disp'])}_{clean_id(inf['lv'])}"
+            tag = jasp.safe_slug_id(str(idx), f"{inf['v_disp']}_{inf['lv']}")
             lbl = f"{inf['v_disp']} - {inf['lv']}"
 
             if opts.prior_posterior_plot:

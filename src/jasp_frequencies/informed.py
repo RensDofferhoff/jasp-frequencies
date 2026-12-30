@@ -6,7 +6,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, field_validator
 from scipy import special, stats
 
 import jasp
@@ -14,13 +14,8 @@ import jasp_graphs as jg
 
 from ._common import (
     bf_col_label,
-    clean_id,
-    coerce_single_str,
     import_jaspbayes,
     is_numeric_dtype,
-    make_footnotes,
-    normalize_ci_level,
-    parse_formula_num,
     parse_models_tab,
     parse_table_widget,
     recode_bf,
@@ -33,141 +28,85 @@ from ._common import (
 from .plots import plot_category_bars, plot_sequential_probs
 
 
-class InformedMultinomialTestBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    factor: str = ""
-    count: str = ""
-    bf_comparison: Literal["Null", "encompassing", "Encompassing", "vs"] = Field(
-        default="Null", alias="bfComparison"
-    )
+class InformedMultinomialTestBayesianOptions(jasp.OptionsModel):
+    factor: jasp.QmlVar = ""
+    count: jasp.QmlVar = ""
+    bf_comparison: Literal["Null", "encompassing", "Encompassing", "vs"] = "Null"
     vs: Any = None
-    bf_vs_hypothesis: str = Field(default="Model 1", alias="bfVsHypothesis")
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_display: Literal["counts", "proportions"] = Field(
-        default="counts", alias="descriptivesDisplay"
-    )
-    posterior_plot: bool = Field(default=False, alias="posteriorPlot")
-    posterior_plot_ci_coverage: float = Field(
-        default=0.95, alias="posteriorPlotCiCoverage", gt=0.0, lt=1.0
-    )
-    sequential_analysis_plot: bool = Field(default=False, alias="sequentialAnalysisPlot")
-    sequential_analysis_plot_type: Literal["bayesFactor", "posteriorProbability"] = Field(
-        default="bayesFactor", alias="sequentialAnalysisPlotType"
-    )
-    prior_counts: list[dict[str, Any]] = Field(default_factory=list, alias="priorCounts")
-    prior_model_probability: list[dict[str, Any]] = Field(
-        default_factory=list, alias="priorModelProbability"
-    )
+    bf_vs_hypothesis: jasp.QmlStr = "Model 1"
+    bayes_factor_type: jg.BFType = "BF10"
+    descriptives_table: jasp.QmlBool = False
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_display: Literal["counts", "proportions"] = "counts"
+    posterior_plot: jasp.QmlBool = False
+    posterior_plot_ci_coverage: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    sequential_analysis_plot: jasp.QmlBool = False
+    sequential_analysis_plot_type: Literal["bayesFactor", "posteriorProbability"] = "bayesFactor"
+    prior_counts: list[dict[str, Any]] = Field(default_factory=list)
+    prior_model_probability: list[dict[str, Any]] = Field(default_factory=list)
     models: list[dict[str, str]] = Field(default_factory=list)
-    syntax: str = ""
-    mcmc_burnin: int = Field(default=500, alias="mcmcBurnin", ge=50, le=1000000)
-    mcmc_samples: int = Field(default=10000, alias="mcmcSamples", ge=100, le=1000000)
-    bridge_samples: int = Field(default=10000, alias="bridgeSamples", ge=5, le=1000000)
-    set_seed: bool = Field(default=False, alias="setSeed")
-    seed: int = 1
-    sequential_analysis_number_of_steps: int = Field(
-        default=10, alias="sequentialAnalysisNumberOfSteps", ge=0, le=100000
-    )
-    include_null_model: bool = Field(default=True, alias="includeNullModel")
-    include_encompassing_model: bool = Field(
-        default=True, alias="includeEncompassingModel"
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
+    syntax: jasp.QmlStr = ""
+    mcmc_burnin: jasp.QmlInt = Field(default=500, ge=50, le=1000000)
+    mcmc_samples: jasp.QmlInt = Field(default=10000, ge=100, le=1000000)
+    bridge_samples: jasp.QmlInt = Field(default=10000, ge=5, le=1000000)
+    set_seed: jasp.QmlBool = False
+    seed: jasp.QmlInt = 1
+    sequential_analysis_number_of_steps: jasp.QmlInt = Field(default=10, ge=0, le=100000)
+    include_null_model: jasp.QmlBool = True
+    include_encompassing_model: jasp.QmlBool = True
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    @model_validator(mode="before")
+    @field_validator("prior_counts", "prior_model_probability", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("factor", "count"):
-            if k in out:
-                out[k] = coerce_single_str(out[k])
-        for k in ("posteriorPlotCiCoverage", "posterior_plot_ci_coverage"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        for k in ("priorCounts", "prior_counts"):
-            if k in out:
-                out[k] = parse_table_widget(out[k])
-        for k in ("priorModelProbability", "prior_model_probability"):
-            if k in out:
-                out[k] = parse_table_widget(out[k])
-        if "models" in out:
-            out["models"] = parse_models_tab(out["models"])
-        return out
+    def _v_tables(cls, v: Any) -> Any:
+        return parse_table_widget(v)
+
+    @field_validator("models", mode="before")
+    @classmethod
+    def _v_models(cls, v: Any) -> Any:
+        return parse_models_tab(v)
 
 
-class InformedBinomialTestBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    factor: str = ""
-    successes: str = ""
-    sample_size: str = Field(default="", alias="sampleSize")
-    bf_comparison: Literal["Encompassing", "encompassing", "Null", "vs"] = Field(
-        default="Encompassing", alias="bfComparison"
-    )
+class InformedBinomialTestBayesianOptions(jasp.OptionsModel):
+    factor: jasp.QmlVar = ""
+    successes: jasp.QmlVar = ""
+    sample_size: jasp.QmlVar = ""
+    bf_comparison: Literal["Encompassing", "encompassing", "Null", "vs"] = "Encompassing"
     vs: Any = None
-    bf_vs_hypothesis: str = Field(default="Model 1", alias="bfVsHypothesis")
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_display: Literal["counts", "proportions"] = Field(
-        default="counts", alias="descriptivesDisplay"
-    )
-    posterior_plot: bool = Field(default=False, alias="posteriorPlot")
-    posterior_plot_ci_coverage: float = Field(
-        default=0.95, alias="posteriorPlotCiCoverage", gt=0.0, lt=1.0
-    )
-    sequential_analysis_plot: bool = Field(default=False, alias="sequentialAnalysisPlot")
-    sequential_analysis_plot_type: Literal["bayesFactor", "posteriorProbability"] = Field(
-        default="bayesFactor", alias="sequentialAnalysisPlotType"
-    )
-    prior_counts: list[dict[str, Any]] = Field(default_factory=list, alias="priorCounts")
-    prior_model_probability: list[dict[str, Any]] = Field(
-        default_factory=list, alias="priorModelProbability"
-    )
+    bf_vs_hypothesis: jasp.QmlStr = "Model 1"
+    bayes_factor_type: jg.BFType = "BF10"
+    descriptives_table: jasp.QmlBool = False
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_display: Literal["counts", "proportions"] = "counts"
+    posterior_plot: jasp.QmlBool = False
+    posterior_plot_ci_coverage: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    sequential_analysis_plot: jasp.QmlBool = False
+    sequential_analysis_plot_type: Literal["bayesFactor", "posteriorProbability"] = "bayesFactor"
+    prior_counts: list[dict[str, Any]] = Field(default_factory=list)
+    prior_model_probability: list[dict[str, Any]] = Field(default_factory=list)
     models: list[dict[str, str]] = Field(default_factory=list)
-    syntax: str = ""
-    mcmc_burnin: int = Field(default=500, alias="mcmcBurnin", ge=50, le=1000000)
-    mcmc_samples: int = Field(default=5000, alias="mcmcSamples", ge=100, le=1000000)
-    bridge_samples: int = Field(default=1000, alias="bridgeSamples", ge=5, le=1000000)
-    set_seed: bool = Field(default=False, alias="setSeed")
-    seed: int = 1
-    sequential_analysis_number_of_steps: int = Field(
-        default=10, alias="sequentialAnalysisNumberOfSteps", ge=0, le=100000
-    )
-    include_null_model: bool = Field(default=True, alias="includeNullModel")
-    include_encompassing_model: bool = Field(
-        default=True, alias="includeEncompassingModel"
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
+    syntax: jasp.QmlStr = ""
+    mcmc_burnin: jasp.QmlInt = Field(default=500, ge=50, le=1000000)
+    mcmc_samples: jasp.QmlInt = Field(default=5000, ge=100, le=1000000)
+    bridge_samples: jasp.QmlInt = Field(default=1000, ge=5, le=1000000)
+    set_seed: jasp.QmlBool = False
+    seed: jasp.QmlInt = 1
+    sequential_analysis_number_of_steps: jasp.QmlInt = Field(default=10, ge=0, le=100000)
+    include_null_model: jasp.QmlBool = True
+    include_encompassing_model: jasp.QmlBool = True
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    @model_validator(mode="before")
+    @field_validator("prior_counts", "prior_model_probability", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("factor", "successes", "sampleSize", "sample_size"):
-            if k in out:
-                out[k] = coerce_single_str(out[k])
-        for k in ("posteriorPlotCiCoverage", "posterior_plot_ci_coverage"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        for k in ("priorCounts", "prior_counts"):
-            if k in out:
-                out[k] = parse_table_widget(out[k])
-        for k in ("priorModelProbability", "prior_model_probability"):
-            if k in out:
-                out[k] = parse_table_widget(out[k])
-        if "models" in out:
-            out["models"] = parse_models_tab(out["models"])
-        return out
+    def _v_tables(cls, v: Any) -> Any:
+        return parse_table_widget(v)
+
+    @field_validator("models", mode="before")
+    @classmethod
+    def _v_models(cls, v: Any) -> Any:
+        return parse_models_tab(v)
 
 
 def _parse_prior_model_probs(parsed: list[dict[str, Any]]) -> dict[str, float]:
@@ -180,7 +119,7 @@ def _parse_prior_model_probs(parsed: list[dict[str, Any]]) -> dict[str, float]:
         return {}
     out: dict[str, float] = {}
     for lv, raw_v in zip(lvls, vals):
-        v = parse_formula_num(
+        v = jasp.parse_formula_num(
             raw_v, default=float("nan"), name=f"priorModelProbability[{lv}]"
         )
         if not math.isfinite(v) or v <= 0.0:
@@ -755,7 +694,7 @@ def _emit_summary_table(
         f"Bayesian evaluation of {type_lbl} order constraints",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes(fns),
+        footnotes=fns,
     )
 
 
@@ -813,7 +752,7 @@ def _emit_sequential_plots(
                 height=opts.plot_height,
             )
             report.plot(
-                f"plots/sequential_{clean_id(hyp)}",
+                jasp.safe_slug_id("plots/sequential", hyp),
                 f"Sequential Analysis — {hyp} vs. {cmp_mod}",
                 spec_sq,
                 width=opts.plot_width,

@@ -7,7 +7,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, field_validator
 from scipy import stats
 
 import jasp
@@ -15,132 +15,62 @@ import jasp_graphs as jg
 
 from ._common import (
     bf_col_label,
-    coerce_single_str,
-    coerce_str_list,
     import_jaspbayes,
     is_numeric_dtype,
-    make_footnotes,
-    normalize_ci_level,
     parse_model_terms,
     recode_bf,
     series_factor_levels,
     series_to_factor_labels,
     series_to_numeric,
     sorted_levels,
-    unwrap_qml,
     vovk_sellke_mpr,
 )
 
 
-class RegressionLogLinearOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+class RegressionLogLinearOptions(jasp.OptionsModel):
+    count: jasp.QmlVar = ""
+    factors: jasp.QmlVars = Field(default_factory=list)
+    model_terms: list[dict[str, Any]] = Field(default_factory=list)
+    regression_coefficients_estimates: jasp.QmlBool = False
+    regression_coefficients_ci: jasp.QmlBool = False
+    regression_coefficients_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    vovk_sellke: jasp.QmlBool = False
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    count: str = ""
-    factors: list[str] = Field(default_factory=list)
-    model_terms: list[dict[str, Any]] = Field(default_factory=list, alias="modelTerms")
-    regression_coefficients_estimates: bool = Field(
-        default=False, alias="regressionCoefficientsEstimates"
-    )
-    regression_coefficients_ci: bool = Field(
-        default=False, alias="regressionCoefficientsCi"
-    )
-    regression_coefficients_ci_level: float = Field(
-        default=0.95, alias="regressionCoefficientsCiLevel", gt=0.0, lt=1.0
-    )
-    vovk_sellke: bool = Field(default=False, alias="vovkSellke")
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
+    @field_validator("model_terms", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        if "count" in out:
-            out["count"] = coerce_single_str(out["count"])
-        if "factors" in out:
-            out["factors"] = coerce_str_list(out["factors"])
-        for mk in ("modelTerms", "model_terms"):
-            if mk in out:
-                raw_mt = unwrap_qml(out[mk])
-                out[mk] = raw_mt if isinstance(raw_mt, list) else []
-        for k in ("regressionCoefficientsCiLevel", "regression_coefficients_ci_level"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    def _v_model_terms(cls, v: Any) -> list[dict[str, Any]]:
+        return v if isinstance(v, list) else []
 
 
-class RegressionLogLinearBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+class RegressionLogLinearBayesianOptions(jasp.OptionsModel):
+    count: jasp.QmlVar = ""
+    factors: jasp.QmlVars = Field(default_factory=list)
+    bayes_factor_type: jg.BFType = "BF10"
+    prior_shape: jasp.QmlFloat = Field(default=-1.0, ge=-1.0)
+    prior_scale: jasp.QmlFloat = 0.0
+    model_cut_off_best_displayed: jasp.QmlInt = Field(default=2, ge=2, le=10000)
+    model_cut_off_posterior_probability: jasp.QmlFloat = Field(default=0.1, ge=0.0, le=0.5)
+    model_terms: list[dict[str, Any]] = Field(default_factory=list)
+    regression_coefficients_estimates: jasp.QmlBool = False
+    regression_coefficients_ci: jasp.QmlBool = False
+    regression_coefficients_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    regression_coefficients_submodel: jasp.QmlBool = False
+    regression_coefficients_submodel_no: jasp.QmlInt = Field(default=1, ge=1, le=10000)
+    regression_coefficients_submodel_ci: jasp.QmlBool = False
+    regression_coefficients_submodel_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    sampling_method: Literal["auto", "manual"] = "auto"
+    sampling_method_manual_samples: jasp.QmlInt = Field(default=10000, ge=0, le=1000000)
+    set_seed: jasp.QmlBool = False
+    seed: jasp.QmlInt = 1
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    count: str = ""
-    factors: list[str] = Field(default_factory=list)
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    prior_shape: float = Field(default=-1.0, alias="priorShape", ge=-1.0)
-    prior_scale: float = Field(default=0.0, alias="priorScale")
-    model_cut_off_best_displayed: int = Field(
-        default=2, alias="modelCutOffBestDisplayed", ge=2, le=10000
-    )
-    model_cut_off_posterior_probability: float = Field(
-        default=0.1, alias="modelCutOffPosteriorProbability", ge=0.0, le=0.5
-    )
-    model_terms: list[dict[str, Any]] = Field(default_factory=list, alias="modelTerms")
-    regression_coefficients_estimates: bool = Field(
-        default=False, alias="regressionCoefficientsEstimates"
-    )
-    regression_coefficients_ci: bool = Field(
-        default=False, alias="regressionCoefficientsCi"
-    )
-    regression_coefficients_ci_level: float = Field(
-        default=0.95, alias="regressionCoefficientsCiLevel", gt=0.0, lt=1.0
-    )
-    regression_coefficients_submodel: bool = Field(
-        default=False, alias="regressionCoefficientsSubmodel"
-    )
-    regression_coefficients_submodel_no: int = Field(
-        default=1, alias="regressionCoefficientsSubmodelNo", ge=1, le=10000
-    )
-    regression_coefficients_submodel_ci: bool = Field(
-        default=False, alias="regressionCoefficientsSubmodelCi"
-    )
-    regression_coefficients_submodel_ci_level: float = Field(
-        default=0.95, alias="regressionCoefficientsSubmodelCiLevel", gt=0.0, lt=1.0
-    )
-    sampling_method: Literal["auto", "manual"] = Field(
-        default="auto", alias="samplingMethod"
-    )
-    sampling_method_manual_samples: int = Field(
-        default=10000, alias="samplingMethodManualSamples", ge=0, le=1000000
-    )
-    set_seed: bool = Field(default=False, alias="setSeed")
-    seed: int = 1
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
+    @field_validator("model_terms", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        if "count" in out:
-            out["count"] = coerce_single_str(out["count"])
-        if "factors" in out:
-            out["factors"] = coerce_str_list(out["factors"])
-        for mk in ("modelTerms", "model_terms"):
-            if mk in out:
-                raw_mt = unwrap_qml(out[mk])
-                out[mk] = raw_mt if isinstance(raw_mt, list) else []
-        for k in (
-            "regressionCoefficientsCiLevel",
-            "regression_coefficients_ci_level",
-            "regressionCoefficientsSubmodelCiLevel",
-            "regression_coefficients_submodel_ci_level",
-        ):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    def _v_model_terms(cls, v: Any) -> list[dict[str, Any]]:
+        return v if isinstance(v, list) else []
 
 
 def _prepare_loglinear_data(
@@ -517,7 +447,7 @@ def regression_log_linear(
             )
         anv_rows.append(rr)
 
-    fn_vs = make_footnotes(
+    fn_vs = (
         [
             "* Vovk-Sellke Maximum p-Ratio: 1/(-e p log(p)) for p <= 0.37 (Sellke, Bayarri, & Berger, 2001)."
         ]
@@ -692,7 +622,7 @@ def regression_log_linear_bayesian(
         "Model Comparison",
         columns=mc_cols,
         rows=mc_rows,
-        footnotes=make_footnotes([f"Total number of models visited = {n_visited}"]),
+        footnotes=[f"Total number of models visited = {n_visited}"],
     )
 
     if opts.regression_coefficients_estimates:
@@ -798,12 +728,10 @@ def regression_log_linear_bayesian(
             sub_rows.append(rr)
 
         sub_fml_str = _format_model_terms(sm["term_indices"])
-        sub_fns = make_footnotes(
-            [
-                f"Model formula: {sub_fml_str}",
-                f"Posterior model probability = {float(sm['post_prob']):.3f}",
-            ]
-        )
+        sub_fns = [
+            f"Model formula: {sub_fml_str}",
+            f"Posterior model probability = {float(sm['post_prob']):.3f}",
+        ]
         report.table(
             "submodel_summary",
             f"Posterior Summary Statistics For Submodel {sub_no}",

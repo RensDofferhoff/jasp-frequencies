@@ -6,7 +6,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field
 from scipy import optimize, special, stats
 
 import jasp
@@ -14,9 +14,7 @@ import jasp_graphs as jg
 
 from ._common import (
     bf_col_label,
-    coerce_single_str,
     import_jaspbayes,
-    make_footnotes,
     recode_bf,
     safe_exp,
     series_to_numeric,
@@ -38,77 +36,38 @@ AbPriorPlotType = Literal[
 AbRobBFType = Literal["BF10", "BF+0", "BF-0", "BF01", "BF0+", "BF0-"]
 
 
-class ABTestBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    y1: str = ""
-    n1: str = ""
-    y2: str = ""
-    n2: str = ""
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    normal_prior_mean: float = Field(default=0.0, alias="normalPriorMean")
-    normal_prior_sd: float = Field(default=1.0, alias="normalPriorSd", gt=0.0)
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    prior_posterior_plot: bool = Field(default=False, alias="priorPosteriorPlot")
-    prior_posterior_plot_type: AbPlotType = Field(
-        default="logOddsRatio", alias="priorPosteriorPlotType"
-    )
-    bf_sequential_plot: bool = Field(default=False, alias="bfSequentialPlot")
-    prior_plot: bool = Field(default=False, alias="priorPlot")
-    prior_plot_type: AbPriorPlotType = Field(default="logOddsRatio", alias="priorPlotType")
-    bf_robustness_plot: bool = Field(default=False, alias="bfRobustnessPlot")
-    bf_robustness_plot_type: AbRobBFType = Field(
-        default="BF10", alias="bfRobustnessPlotType"
-    )
-    bayes_factor_order: Literal["bestModelTop", "nullModelTop"] = Field(
-        default="bestModelTop", alias="bayesFactorOrder"
-    )
-    prior_model_probability_equal: float = Field(
-        default=0.5, alias="priorModelProbabilityEqual", ge=0.0, le=1.0
-    )
-    prior_model_probability_greater: float = Field(
-        default=0.25, alias="priorModelProbabilityGreater", ge=0.0, le=1.0
-    )
-    prior_model_probability_less: float = Field(
-        default=0.25, alias="priorModelProbabilityLess", ge=0.0, le=1.0
-    )
-    prior_model_probability_two_sided: float = Field(
-        default=0.0, alias="priorModelProbabilityTwoSided", ge=0.0, le=1.0
-    )
-    samples: int = Field(default=10000, ge=100, le=1000000)
-    set_seed: bool = Field(default=False, alias="setSeed")
-    seed: int = 1
-    bf_robustness_plot_steps_prior_mean: int = Field(
-        default=5, alias="bfRobustnessPlotStepsPriorMean", ge=3, le=100
-    )
-    bf_robustness_plot_steps_prior_sd: int = Field(
-        default=5, alias="bfRobustnessPlotStepsPriorSd", ge=3, le=100
-    )
-    bf_robustness_plot_lower_prior_mean: float = Field(
-        default=-0.5, alias="bfRobustnessPlotLowerPriorMean"
-    )
-    bf_robustness_plot_upper_prior_mean: float = Field(
-        default=0.5, alias="bfRobustnessPlotUpperPriorMean"
-    )
-    bf_robustness_plot_lower_prior_sd: float = Field(
-        default=0.1, alias="bfRobustnessPlotLowerPriorSd", gt=0.0
-    )
-    bf_robustness_plot_upper_prior_sd: float = Field(
-        default=1.0, alias="bfRobustnessPlotUpperPriorSd", gt=0.0
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("y1", "n1", "y2", "n2"):
-            if k in out:
-                out[k] = coerce_single_str(out[k])
-        return out
+class ABTestBayesianOptions(jasp.OptionsModel):
+    y1: jasp.QmlVar = ""
+    n1: jasp.QmlVar = ""
+    y2: jasp.QmlVar = ""
+    n2: jasp.QmlVar = ""
+    bayes_factor_type: jg.BFType = "BF10"
+    normal_prior_mean: jasp.QmlFloat = 0.0
+    normal_prior_sd: jasp.QmlFloat = Field(default=1.0, gt=0.0)
+    descriptives_table: jasp.QmlBool = False
+    prior_posterior_plot: jasp.QmlBool = False
+    prior_posterior_plot_type: AbPlotType = "logOddsRatio"
+    bf_sequential_plot: jasp.QmlBool = False
+    prior_plot: jasp.QmlBool = False
+    prior_plot_type: AbPriorPlotType = "logOddsRatio"
+    bf_robustness_plot: jasp.QmlBool = False
+    bf_robustness_plot_type: AbRobBFType = "BF10"
+    bayes_factor_order: Literal["bestModelTop", "nullModelTop"] = "bestModelTop"
+    prior_model_probability_equal: jasp.QmlFloat = Field(default=0.5, ge=0.0, le=1.0)
+    prior_model_probability_greater: jasp.QmlFloat = Field(default=0.25, ge=0.0, le=1.0)
+    prior_model_probability_less: jasp.QmlFloat = Field(default=0.25, ge=0.0, le=1.0)
+    prior_model_probability_two_sided: jasp.QmlFloat = Field(default=0.0, ge=0.0, le=1.0)
+    samples: jasp.QmlInt = Field(default=10000, ge=100, le=1000000)
+    set_seed: jasp.QmlBool = False
+    seed: jasp.QmlInt = 1
+    bf_robustness_plot_steps_prior_mean: jasp.QmlInt = Field(default=5, ge=3, le=100)
+    bf_robustness_plot_steps_prior_sd: jasp.QmlInt = Field(default=5, ge=3, le=100)
+    bf_robustness_plot_lower_prior_mean: jasp.QmlFloat = -0.5
+    bf_robustness_plot_upper_prior_mean: jasp.QmlFloat = 0.5
+    bf_robustness_plot_lower_prior_sd: jasp.QmlFloat = Field(default=0.1, gt=0.0)
+    bf_robustness_plot_upper_prior_sd: jasp.QmlFloat = Field(default=1.0, gt=0.0)
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
 
 @jasp.step(cache="auto")
@@ -765,11 +724,9 @@ def ab_test_bayesian(
         "Bayesian A/B Test",
         columns=cols,
         rows=out_rows,
-        footnotes=make_footnotes(
-            [
-                "A positive log odds ratio means that the success rate in Group 2 is higher than in Group 1."
-            ]
-        ),
+        footnotes=[
+            "A positive log odds ratio means that the success rate in Group 2 is higher than in Group 1."
+        ],
     )
 
     if opts.descriptives_table:

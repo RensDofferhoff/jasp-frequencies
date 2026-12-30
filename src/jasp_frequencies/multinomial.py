@@ -6,7 +6,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, field_validator
 from scipy import stats
 
 import jasp
@@ -14,11 +14,8 @@ import jasp_graphs as jg
 
 from ._common import (
     bf_col_label,
-    coerce_single_str,
     import_jaspbayes,
     is_numeric_dtype,
-    make_footnotes,
-    normalize_ci_level,
     parse_table_widget,
     recode_bf,
     series_factor_levels,
@@ -30,109 +27,49 @@ from ._common import (
 from .plots import plot_category_bars
 
 
-class MultinomialTestOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+class MultinomialTestOptions(jasp.OptionsModel):
+    factor: jasp.QmlVar = ""
+    count: jasp.QmlVar = ""
+    expected_count: jasp.QmlVar = ""
+    test_values: Literal["equal", "custom"] = "equal"
+    test_values_custom: list[dict[str, Any]] = Field(default_factory=list)
+    descriptives_table: jasp.QmlBool = False
+    descriptives_table_ci: jasp.QmlBool = False
+    descriptives_table_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    vovk_sellke: jasp.QmlBool = False
+    descriptives_type: Literal["counts", "proportions"] = "counts"
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_plot_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    factor: str = ""
-    count: str = ""
-    expected_count: str = Field(default="", alias="expectedCount")
-    test_values: Literal["equal", "custom"] = Field(default="equal", alias="testValues")
-    test_values_custom: list[dict[str, Any]] = Field(
-        default_factory=list, alias="testValuesCustom"
-    )
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptives_table_ci: bool = Field(default=False, alias="descriptivesTableCi")
-    descriptives_table_ci_level: float = Field(
-        default=0.95, alias="descriptivesTableCiLevel", gt=0.0, lt=1.0
-    )
-    vovk_sellke: bool = Field(default=False, alias="vovkSellke")
-    descriptives_type: Literal["counts", "proportions"] = Field(
-        default="counts", alias="descriptivesType"
-    )
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_plot_ci_level: float = Field(
-        default=0.95, alias="descriptivesPlotCiLevel", gt=0.0, lt=1.0
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
+    @field_validator("test_values_custom", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("factor", "count", "expectedCount", "expected_count"):
-            if k in out:
-                out[k] = coerce_single_str(out[k])
-        for k in (
-            "descriptivesTableCiLevel",
-            "descriptives_table_ci_level",
-            "descriptivesPlotCiLevel",
-            "descriptives_plot_ci_level",
-        ):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        if "testValuesCustom" in out:
-            out["testValuesCustom"] = parse_table_widget(out["testValuesCustom"])
-        elif "test_values_custom" in out:
-            out["test_values_custom"] = parse_table_widget(out["test_values_custom"])
-        return out
+    def _v_table(cls, v: Any) -> Any:
+        return parse_table_widget(v)
 
 
-class MultinomialTestBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+class MultinomialTestBayesianOptions(jasp.OptionsModel):
+    factor: jasp.QmlVar = ""
+    count: jasp.QmlVar = ""
+    expected_count: jasp.QmlVar = ""
+    test_values: Literal["equal", "custom"] = "equal"
+    test_values_custom: list[dict[str, Any]] = Field(default_factory=list)
+    bayes_factor_type: jg.BFType = "BF10"
+    descriptives_table: jasp.QmlBool = False
+    descriptives_table_ci: jasp.QmlBool = False
+    descriptives_table_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    descriptives_type: Literal["counts", "proportions"] = "counts"
+    descriptives_plot: jasp.QmlBool = False
+    descriptives_plot_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    prior_counts: list[dict[str, Any]] = Field(default_factory=list)
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    factor: str = ""
-    count: str = ""
-    expected_count: str = Field(default="", alias="expectedCount")
-    test_values: Literal["equal", "custom"] = Field(default="equal", alias="testValues")
-    test_values_custom: list[dict[str, Any]] = Field(
-        default_factory=list, alias="testValuesCustom"
-    )
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptives_table_ci: bool = Field(default=False, alias="descriptivesTableCi")
-    descriptives_table_ci_level: float = Field(
-        default=0.95, alias="descriptivesTableCiLevel", gt=0.0, lt=1.0
-    )
-    descriptives_type: Literal["counts", "proportions"] = Field(
-        default="counts", alias="descriptivesType"
-    )
-    descriptives_plot: bool = Field(default=False, alias="descriptivesPlot")
-    descriptives_plot_ci_level: float = Field(
-        default=0.95, alias="descriptivesPlotCiLevel", gt=0.0, lt=1.0
-    )
-    prior_counts: list[dict[str, Any]] = Field(default_factory=list, alias="priorCounts")
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
-
-    @model_validator(mode="before")
+    @field_validator("test_values_custom", "prior_counts", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("factor", "count", "expectedCount", "expected_count"):
-            if k in out:
-                out[k] = coerce_single_str(out[k])
-        for k in (
-            "descriptivesTableCiLevel",
-            "descriptives_table_ci_level",
-            "descriptivesPlotCiLevel",
-            "descriptives_plot_ci_level",
-        ):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        if "testValuesCustom" in out:
-            out["testValuesCustom"] = parse_table_widget(out["testValuesCustom"])
-        elif "test_values_custom" in out:
-            out["test_values_custom"] = parse_table_widget(out["test_values_custom"])
-        if "priorCounts" in out:
-            out["priorCounts"] = parse_table_widget(out["priorCounts"])
-        elif "prior_counts" in out:
-            out["prior_counts"] = parse_table_widget(out["prior_counts"])
-        return out
+    def _v_tables(cls, v: Any) -> Any:
+        return parse_table_widget(v)
 
 
 def _prepare_multinomial_counts(
@@ -404,7 +341,7 @@ def _build_multinom_desc_table(
         "Descriptives",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes(fn_texts),
+        footnotes=fn_texts,
     )
 
 
@@ -494,7 +431,7 @@ def multinomial_test(data: jasp.Dataset, opts: MultinomialTestOptions) -> jasp.R
         "Multinomial Test",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes(list(dict.fromkeys(fn_texts))),
+        footnotes=list(dict.fromkeys(fn_texts)),
     )
 
     exp_list = {nm: r["expected"] for nm, r in res.items()}

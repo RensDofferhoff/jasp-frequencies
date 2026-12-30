@@ -7,7 +7,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, field_validator
 from scipy import special, stats
 from scipy.stats import contingency as scipy_contingency
 
@@ -17,13 +17,8 @@ import jasp_graphs as jg
 from ._common import (
     AlternativeQML,
     bf_col_label,
-    clean_id,
-    coerce_single_str,
-    coerce_str_list,
     import_jaspbayes,
     is_numeric_dtype,
-    make_footnotes,
-    normalize_ci_level,
     parse_layers,
     recode_bf,
     series_factor_levels,
@@ -45,167 +40,92 @@ SamplingModel = Literal[
 ]
 
 
-class ContingencyTablesOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    rows: list[str] = Field(default_factory=list)
-    columns: list[str] = Field(default_factory=list)
-    counts: str = ""
+class ContingencyTablesOptions(jasp.OptionsModel):
+    rows: jasp.QmlVars = Field(default_factory=list)
+    columns: jasp.QmlVars = Field(default_factory=list)
+    counts: jasp.QmlVar = ""
     layers: list[dict[str, Any]] = Field(default_factory=list)
-    chi_squared: bool = Field(default=True, alias="chiSquared")
-    chi_squared_continuity_correction: bool = Field(
-        default=False, alias="chiSquaredContinuityCorrection"
-    )
-    mc_nemar_chi_squared: bool = Field(default=False, alias="mcNemarChiSquared")
-    mc_nemar_chi_squared_continuity_correction: bool = Field(
-        default=False, alias="mcNemarChiSquaredContinuityCorrection"
-    )
-    likelihood_ratio: bool = Field(default=False, alias="likelihoodRatio")
-    vovk_sellke: bool = Field(default=False, alias="vovkSellke")
-    odds_ratio: bool = Field(default=False, alias="oddsRatio")
-    odds_ratio_as_log_odds: bool = Field(default=True, alias="oddsRatioAsLogOdds")
-    odds_ratio_ci_level: float = Field(
-        default=0.95, alias="oddsRatioCiLevel", gt=0.0, lt=1.0
-    )
-    odds_ratio_alternative: AlternativeQML = Field(
-        default="twoSided", alias="oddsRatioAlternative"
-    )
-    contingency_coefficient: bool = Field(default=False, alias="contingencyCoefficient")
-    phi_and_cramers_v: bool = Field(default=False, alias="phiAndCramersV")
-    lambda_stat: bool = Field(default=False, alias="lambda")
-    uncertainty_coefficient: bool = Field(default=False, alias="uncertaintyCoefficient")
-    gamma: bool = False
-    somers_d: bool = Field(default=False, alias="somersD")
-    kendalls_tau_b: bool = Field(default=False, alias="kendallsTauB")
-    kendalls_tau_c: bool = Field(default=False, alias="kendallsTauC")
-    by_interval_eta: bool = Field(default=False, alias="byIntervalEta")
-    cochran_and_mantel: bool = Field(default=False, alias="cochranAndMantel")
-    test_odds_ratio_equals: float = Field(
-        default=1.0, alias="testOddsRatioEquals", gt=0.0
-    )
-    counts_observed: bool = Field(default=True, alias="countsObserved")
-    counts_expected: bool = Field(default=False, alias="countsExpected")
-    counts_hidden_small_counts: bool = Field(
-        default=False, alias="countsHiddenSmallCounts"
-    )
-    counts_hidden_small_counts_threshold: int = Field(
-        default=5, alias="countsHiddenSmallCountsThreshold", ge=0
-    )
-    z_test_column_comparison: bool = Field(
-        default=False, alias="zTestColumnComparison"
-    )
-    z_test_adjusted_p_values: bool = Field(default=False, alias="zTestAdjustedPValues")
-    residuals_unstandardized: bool = Field(
-        default=False, alias="residualsUnstandardized"
-    )
-    residuals_pearson: bool = Field(default=False, alias="residualsPearson")
-    residuals_standardized: bool = Field(default=False, alias="residualsStandardized")
-    percentages_row: bool = Field(default=False, alias="percentagesRow")
-    percentages_column: bool = Field(default=False, alias="percentagesColumn")
-    percentages_total: bool = Field(default=False, alias="percentagesTotal")
-    margin_show_totals: bool = Field(default=True, alias="marginShowTotals")
-    row_order: Literal["ascending", "descending"] = Field(
-        default="ascending", alias="rowOrder"
-    )
-    column_order: Literal["ascending", "descending"] = Field(
-        default="ascending", alias="columnOrder"
-    )
-    plot_width: int = Field(default=480, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=320, alias="plotHeight", ge=50, le=4000)
+    chi_squared: jasp.QmlBool = True
+    chi_squared_continuity_correction: jasp.QmlBool = False
+    mc_nemar_chi_squared: jasp.QmlBool = False
+    mc_nemar_chi_squared_continuity_correction: jasp.QmlBool = False
+    likelihood_ratio: jasp.QmlBool = False
+    vovk_sellke: jasp.QmlBool = False
+    odds_ratio: jasp.QmlBool = False
+    odds_ratio_as_log_odds: jasp.QmlBool = True
+    odds_ratio_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    odds_ratio_alternative: AlternativeQML = "twoSided"
+    contingency_coefficient: jasp.QmlBool = False
+    phi_and_cramers_v: jasp.QmlBool = False
+    lambda_stat: jasp.QmlBool = Field(default=False, alias="lambda")
+    uncertainty_coefficient: jasp.QmlBool = False
+    gamma: jasp.QmlBool = False
+    somers_d: jasp.QmlBool = False
+    kendalls_tau_b: jasp.QmlBool = False
+    kendalls_tau_c: jasp.QmlBool = False
+    by_interval_eta: jasp.QmlBool = False
+    cochran_and_mantel: jasp.QmlBool = False
+    test_odds_ratio_equals: jasp.QmlFloat = Field(default=1.0, gt=0.0)
+    counts_observed: jasp.QmlBool = True
+    counts_expected: jasp.QmlBool = False
+    counts_hidden_small_counts: jasp.QmlBool = False
+    counts_hidden_small_counts_threshold: jasp.QmlInt = Field(default=5, ge=0)
+    z_test_column_comparison: jasp.QmlBool = False
+    z_test_adjusted_p_values: jasp.QmlBool = False
+    residuals_unstandardized: jasp.QmlBool = False
+    residuals_pearson: jasp.QmlBool = False
+    residuals_standardized: jasp.QmlBool = False
+    percentages_row: jasp.QmlBool = False
+    percentages_column: jasp.QmlBool = False
+    percentages_total: jasp.QmlBool = False
+    margin_show_totals: jasp.QmlBool = True
+    row_order: Literal["ascending", "descending"] = "ascending"
+    column_order: Literal["ascending", "descending"] = "ascending"
+    plot_width: jasp.QmlInt = Field(default=480, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
-    @model_validator(mode="before")
+    @field_validator("layers", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("rows", "columns"):
-            if k in out:
-                out[k] = coerce_str_list(out[k])
-        if "counts" in out:
-            out["counts"] = coerce_single_str(out["counts"])
-        if "layers" in out:
-            out["layers"] = parse_layers(out["layers"])
-        for k in ("oddsRatioCiLevel", "odds_ratio_ci_level"):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    def _v_layers(cls, v: Any) -> Any:
+        return parse_layers(v)
 
 
-class ContingencyTablesBayesianOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    rows: list[str] = Field(default_factory=list)
-    columns: list[str] = Field(default_factory=list)
-    counts: str = ""
+class ContingencyTablesBayesianOptions(jasp.OptionsModel):
+    rows: jasp.QmlVars = Field(default_factory=list)
+    columns: jasp.QmlVars = Field(default_factory=list)
+    counts: jasp.QmlVar = ""
     layers: list[dict[str, Any]] = Field(default_factory=list)
-    sampling_model: SamplingModel = Field(
-        default="independentMultinomialRowsFixed", alias="samplingModel"
-    )
-    odds_ratio: bool = Field(default=False, alias="oddsRatio")
-    odds_ratio_ci_level: float = Field(
-        default=0.95, alias="oddsRatioCiLevel", gt=0.0, lt=1.0
-    )
-    cramers_v: bool = Field(default=False, alias="cramersV")
-    cramers_v_ci_level: float = Field(
-        default=0.95, alias="cramersVCiLevel", gt=0.0, lt=1.0
-    )
+    sampling_model: SamplingModel = "independentMultinomialRowsFixed"
+    odds_ratio: jasp.QmlBool = False
+    odds_ratio_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
+    cramers_v: jasp.QmlBool = False
+    cramers_v_ci_level: jasp.QmlCI = Field(default=0.95, gt=0.0, lt=1.0)
     alternative: AlternativeQML = "twoSided"
-    posterior_odds_ratio_plot: bool = Field(
-        default=False, alias="posteriorOddsRatioPlot"
-    )
-    posterior_odds_ratio_plot_additional_info: bool = Field(
-        default=True, alias="posteriorOddsRatioPlotAdditionalInfo"
-    )
-    cramers_v_plot: bool = Field(default=False, alias="cramersVPlot")
-    bayes_factor_type: jg.BFType = Field(default="BF10", alias="bayesFactorType")
-    prior_concentration: float = Field(
-        default=1.0, alias="priorConcentration", ge=1.0
-    )
-    counts_observed: bool = Field(default=True, alias="countsObserved")
-    counts_expected: bool = Field(default=False, alias="countsExpected")
-    residuals_unstandardized: bool = Field(
-        default=False, alias="residualsUnstandardized"
-    )
-    residuals_pearson: bool = Field(default=False, alias="residualsPearson")
-    residuals_standardized: bool = Field(default=False, alias="residualsStandardized")
-    percentages_row: bool = Field(default=False, alias="percentagesRow")
-    percentages_column: bool = Field(default=False, alias="percentagesColumn")
-    percentages_total: bool = Field(default=False, alias="percentagesTotal")
-    margin_show_totals: bool = Field(default=True, alias="marginShowTotals")
-    row_order: Literal["ascending", "descending"] = Field(
-        default="ascending", alias="rowOrder"
-    )
-    column_order: Literal["ascending", "descending"] = Field(
-        default="ascending", alias="columnOrder"
-    )
-    set_seed: bool = Field(default=False, alias="setSeed")
-    seed: int = 1
-    plot_width: int = Field(default=320, alias="plotWidth", ge=50, le=4000)
-    plot_height: int = Field(default=240, alias="plotHeight", ge=50, le=4000)
+    posterior_odds_ratio_plot: jasp.QmlBool = False
+    posterior_odds_ratio_plot_additional_info: jasp.QmlBool = True
+    cramers_v_plot: jasp.QmlBool = False
+    bayes_factor_type: jg.BFType = "BF10"
+    prior_concentration: jasp.QmlFloat = Field(default=1.0, ge=1.0)
+    counts_observed: jasp.QmlBool = True
+    counts_expected: jasp.QmlBool = False
+    residuals_unstandardized: jasp.QmlBool = False
+    residuals_pearson: jasp.QmlBool = False
+    residuals_standardized: jasp.QmlBool = False
+    percentages_row: jasp.QmlBool = False
+    percentages_column: jasp.QmlBool = False
+    percentages_total: jasp.QmlBool = False
+    margin_show_totals: jasp.QmlBool = True
+    row_order: Literal["ascending", "descending"] = "ascending"
+    column_order: Literal["ascending", "descending"] = "ascending"
+    set_seed: jasp.QmlBool = False
+    seed: jasp.QmlInt = 1
+    plot_width: jasp.QmlInt = Field(default=320, ge=50, le=4000)
+    plot_height: jasp.QmlInt = Field(default=240, ge=50, le=4000)
 
-    @model_validator(mode="before")
+    @field_validator("layers", mode="before")
     @classmethod
-    def _coerce(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        out = dict(data)
-        for k in ("rows", "columns"):
-            if k in out:
-                out[k] = coerce_str_list(out[k])
-        if "counts" in out:
-            out["counts"] = coerce_single_str(out["counts"])
-        if "layers" in out:
-            out["layers"] = parse_layers(out["layers"])
-        for k in (
-            "oddsRatioCiLevel",
-            "odds_ratio_ci_level",
-            "cramersVCiLevel",
-            "cramers_v_ci_level",
-        ):
-            if k in out:
-                out[k] = normalize_ci_level(out[k])
-        return out
+    def _v_layers(cls, v: Any) -> Any:
+        return parse_layers(v)
 
 
 def _gk_gamma(mat: np.ndarray, level: float = 0.95) -> dict[str, Any]:
@@ -553,7 +473,7 @@ def _emit_main_table(
                 rows.append(row_obj)
 
     fns = (
-        make_footnotes([f"Each cell displays: {metric_lbl[active_metrics[0]]}"])
+        [f"Each cell displays: {metric_lbl[active_metrics[0]]}"]
         if len(active_metrics) == 1
         else []
     )
@@ -805,7 +725,7 @@ def contingency_tables(
             pair_idx += 1
             r_disp = data.display_name(rv)
             c_disp = data.display_name(cv)
-            tag = f"{pair_idx}_{clean_id(r_disp)}_{clean_id(c_disp)}"
+            tag = jasp.safe_slug_id(str(pair_idx), f"{r_disp}_{c_disp}")
 
             pair_facs = list(dict.fromkeys([rv, cv, *layer_vars]))
             n_tot_rows = df.height
@@ -990,7 +910,7 @@ def contingency_tables(
                     f"Chi-Squared Tests ({r_disp} × {c_disp})",
                     columns=cs_cols,
                     rows=cs_rows,
-                    footnotes=make_footnotes(cs_fns),
+                    footnotes=cs_fns,
                 )
 
             # 3. Odds Ratio / Log Odds Ratio (2x2)
@@ -1135,7 +1055,7 @@ def contingency_tables(
                         f"{or_title} ({r_disp} × {c_disp})",
                         columns=or_cols,
                         rows=or_rows,
-                        footnotes=make_footnotes(or_fns),
+                        footnotes=or_fns,
                     )
 
             # 4. Nominal measures
@@ -1487,7 +1407,7 @@ def contingency_tables(
                             f"Mantel-Haenszel ({r_disp} × {c_disp})",
                             columns=mh_cols,
                             rows=mh_rows,
-                            footnotes=make_footnotes(mh_fns),
+                            footnotes=mh_fns,
                         )
 
     return report
@@ -1570,7 +1490,7 @@ def contingency_tables_bayesian(
             pair_idx += 1
             r_disp = data.display_name(rv)
             c_disp = data.display_name(cv)
-            tag = f"{pair_idx}_{clean_id(r_disp)}_{clean_id(c_disp)}"
+            tag = jasp.safe_slug_id(str(pair_idx), f"{r_disp}_{c_disp}")
 
             pair_facs = list(dict.fromkeys([rv, cv, *layer_vars]))
             n_tot_rows = df.height
@@ -1693,7 +1613,7 @@ def contingency_tables_bayesian(
                 f"Bayesian Contingency Tables Tests ({r_disp} × {c_disp})",
                 columns=bf_cols,
                 rows=bf_rows,
-                footnotes=make_footnotes(bf_fns),
+                footnotes=bf_fns,
             )
 
             # 3. Log Odds Ratio table + plot (2x2 non-hypergeometric)
@@ -1811,7 +1731,7 @@ def contingency_tables_bayesian(
                         f"Log Odds Ratio ({r_disp} × {c_disp})",
                         columns=or_cols,
                         rows=or_rows,
-                        footnotes=make_footnotes(or_fns),
+                        footnotes=or_fns,
                     )
 
             # 4. Cramer's V table + plot
@@ -1886,7 +1806,7 @@ def contingency_tables_bayesian(
                         f"Cramer's V ({r_disp} × {c_disp})",
                         columns=cv_cols,
                         rows=cv_rows,
-                        footnotes=make_footnotes(cv_fns),
+                        footnotes=cv_fns,
                     )
 
     return report
