@@ -130,7 +130,23 @@ def plot_prior_posterior_at(
     post_arr = np.asarray(posterior_density, dtype=np.float64)
     has_prior = prior_density is not None and len(prior_density) == len(x_arr)
 
-    if has_prior:
+    if not has_prior:
+        main_chart = jg.marginal_posterior(
+            x_arr,
+            post_arr,
+            point_estimate=median if show_cri else None,
+            point_label="Posterior Median",
+            ci_lower=ci_lower if show_cri else None,
+            ci_upper=ci_upper if show_cri else None,
+            ci_level=ci_level,
+            zero_line=bool(null_x is not None and math.isfinite(null_x)),
+            reference_value=float(null_x) if (null_x is not None and math.isfinite(null_x)) else 0.0,
+            parameter_label=parameter_label,
+            y_label="Density",
+            width=int(width),
+            height=int(height),
+        )
+    else:
         prior_arr = np.asarray(prior_density, dtype=np.float64)
         curves_df = pl.DataFrame(
             {
@@ -141,133 +157,123 @@ def plot_prior_posterior_at(
         )
         max_y = float(max(np.nanmax(prior_arr), np.nanmax(post_arr), 1e-9))
         curve_dom = ["Posterior", "Prior"]
-    else:
-        prior_arr = np.empty(0, dtype=np.float64)
-        curves_df = pl.DataFrame(
-            {
-                "x": x_arr.tolist(),
-                "density": post_arr.tolist(),
-                "curve": ["Posterior"] * len(x_arr),
-            }
+
+        has_cri = (
+            show_cri
+            and ci_lower is not None
+            and ci_upper is not None
+            and math.isfinite(ci_lower)
+            and math.isfinite(ci_upper)
         )
-        max_y = float(max(np.nanmax(post_arr), 1e-9))
-        curve_dom = ["Posterior"]
+        y_top = max_y * (1.22 if has_cri else 1.10)
+        y_scale = alt.Scale(domain=[0.0, y_top])
+        x_scale = alt.Scale(zero=False)
 
-    has_cri = (
-        show_cri
-        and ci_lower is not None
-        and ci_upper is not None
-        and math.isfinite(ci_lower)
-        and math.isfinite(ci_upper)
-    )
-    y_top = max_y * (1.22 if has_cri else 1.10)
-    y_scale = alt.Scale(domain=[0.0, y_top])
-    x_scale = alt.Scale(zero=False)
-
-    enc_kw: dict[str, object] = {
-        "x": alt.X("x:Q", title=parameter_label, scale=x_scale),
-        "y": alt.Y("density:Q", title="Density", scale=y_scale),
-        "color": alt.Color(
-            "curve:N",
-            title=None,
-            sort=curve_dom,
-            legend=alt.Legend(title=None),
-        ),
-        "tooltip": [
-            alt.Tooltip("curve:N", title="Distribution"),
-            alt.Tooltip("x:Q", format=".3f", title=parameter_label),
-            alt.Tooltip("density:Q", format=".4f", title="Density"),
-        ],
-    }
-    if has_prior:
-        enc_kw["strokeDash"] = alt.StrokeDash(
-            "curve:N",
-            title=None,
-            sort=curve_dom,
-            scale=alt.Scale(domain=["Posterior", "Prior"], range=[[1, 0], [6, 4]]),
-        )
-
-    lines = alt.Chart(curves_df).mark_line(strokeWidth=2.0).encode(**enc_kw)
-    layers: list[alt.Chart] = [lines]
-
-    if show_savage_dickey and has_prior and null_x is not None and math.isfinite(null_x):
-        p0 = prior_at_null
-        q0 = posterior_at_null
-        if p0 is None and x_arr.min() <= null_x <= x_arr.max():
-            p0 = float(np.interp(null_x, x_arr, prior_arr))
-        if q0 is None and x_arr.min() <= null_x <= x_arr.max():
-            q0 = float(np.interp(null_x, x_arr, post_arr))
-        if p0 is not None and q0 is not None and math.isfinite(p0) and math.isfinite(q0):
-            sd_df = pl.DataFrame(
-                [
-                    {"x": float(null_x), "density": float(p0), "point": "Prior at H0"},
-                    {"x": float(null_x), "density": float(q0), "point": "Posterior at H0"},
-                ]
-            )
-            sd_pts = (
-                alt.Chart(sd_df)
-                .mark_point(size=75, filled=True, strokeWidth=1.5)
-                .encode(
-                    x=alt.X("x:Q", title=parameter_label, scale=x_scale),
-                    y=alt.Y("density:Q", title="Density", scale=y_scale),
-                    shape=alt.Shape("point:N", legend=None),
-                    tooltip=[
-                        alt.Tooltip("point:N", title="Savage–Dickey"),
-                        alt.Tooltip("density:Q", format=".4f", title="Density"),
-                    ],
-                )
-            )
-            layers.append(sd_pts)
-
-    if has_cri:
-        assert ci_lower is not None and ci_upper is not None
-        bar_y = max_y * 1.12
-        ci_pct = int(round(ci_level * 100))
-        ci_df = pl.DataFrame([{"lo": float(ci_lower), "hi": float(ci_upper), "y": bar_y}])
-        layers.append(
-            alt.Chart(ci_df)
-            .mark_rule(strokeWidth=2.0)
-            .encode(
-                x=alt.X("lo:Q", title=parameter_label, scale=x_scale),
-                x2="hi:Q",
-                y=alt.Y("y:Q", title="Density", scale=y_scale),
-            )
-        )
-        ticks_df = pl.DataFrame(
-            [
-                {"x": float(ci_lower), "y": bar_y, "label": f"{ci_pct}% CI Lower"},
-                {"x": float(ci_upper), "y": bar_y, "label": f"{ci_pct}% CI Upper"},
-            ]
-        )
-        layers.append(
-            alt.Chart(ticks_df)
-            .mark_tick(thickness=2.0, size=10, orient="vertical")
+        lines = (
+            alt.Chart(curves_df)
+            .mark_line(strokeWidth=2.0, clip=True)
             .encode(
                 x=alt.X("x:Q", title=parameter_label, scale=x_scale),
-                y=alt.Y("y:Q", title="Density", scale=y_scale),
-                tooltip=["label:N", alt.Tooltip("x:Q", format=".3f", title="Value")],
+                y=alt.Y("density:Q", title="Density", scale=y_scale),
+                color=alt.Color(
+                    "curve:N",
+                    title=None,
+                    sort=curve_dom,
+                    legend=alt.Legend(title=None),
+                ),
+                strokeDash=alt.StrokeDash(
+                    "curve:N",
+                    title=None,
+                    sort=curve_dom,
+                    scale=alt.Scale(domain=["Posterior", "Prior"], range=[[1, 0], [6, 4]]),
+                ),
+                tooltip=[
+                    alt.Tooltip("curve:N", title="Distribution"),
+                    alt.Tooltip("x:Q", format=".3f", title=parameter_label),
+                    alt.Tooltip("density:Q", format=".4f", title="Density"),
+                ],
             )
         )
-        if median is not None and math.isfinite(median):
-            med_df = pl.DataFrame(
-                [{"x": float(median), "y": bar_y, "label": "Posterior Median"}]
+        layers: list[alt.Chart] = [lines]
+
+        if show_savage_dickey and null_x is not None and math.isfinite(null_x):
+            p0 = prior_at_null
+            q0 = posterior_at_null
+            if p0 is None and x_arr.min() <= null_x <= x_arr.max():
+                p0 = float(np.interp(null_x, x_arr, prior_arr))
+            if q0 is None and x_arr.min() <= null_x <= x_arr.max():
+                q0 = float(np.interp(null_x, x_arr, post_arr))
+            if p0 is not None and q0 is not None and math.isfinite(p0) and math.isfinite(q0):
+                sd_df = pl.DataFrame(
+                    [
+                        {"x": float(null_x), "density": float(p0), "point": "Prior at H0"},
+                        {"x": float(null_x), "density": float(q0), "point": "Posterior at H0"},
+                    ]
+                )
+                sd_pts = (
+                    alt.Chart(sd_df)
+                    .mark_point(size=75, filled=True, strokeWidth=1.5, clip=True)
+                    .encode(
+                        x=alt.X("x:Q", title=parameter_label, scale=x_scale),
+                        y=alt.Y("density:Q", title="Density", scale=y_scale),
+                        shape=alt.Shape("point:N", legend=None),
+                        tooltip=[
+                            alt.Tooltip("point:N", title="Savage–Dickey"),
+                            alt.Tooltip("density:Q", format=".4f", title="Density"),
+                        ],
+                    )
+                )
+                layers.append(sd_pts)
+
+        if has_cri:
+            assert ci_lower is not None and ci_upper is not None
+            bar_y = max_y * 1.12
+            ci_pct = int(round(ci_level * 100))
+            ci_df = pl.DataFrame([{"lo": float(ci_lower), "hi": float(ci_upper), "y": bar_y}])
+            layers.append(
+                alt.Chart(ci_df)
+                .mark_rule(strokeWidth=2.0, clip=True)
+                .encode(
+                    x=alt.X("lo:Q", title=parameter_label, scale=x_scale),
+                    x2="hi:Q",
+                    y=alt.Y("y:Q", title="Density", scale=y_scale),
+                )
+            )
+            ticks_df = pl.DataFrame(
+                [
+                    {"x": float(ci_lower), "y": bar_y, "label": f"{ci_pct}% CI Lower"},
+                    {"x": float(ci_upper), "y": bar_y, "label": f"{ci_pct}% CI Upper"},
+                ]
             )
             layers.append(
-                alt.Chart(med_df)
-                .mark_point(filled=True, size=65)
+                alt.Chart(ticks_df)
+                .mark_tick(thickness=2.0, size=10, orient="vertical", clip=True)
                 .encode(
                     x=alt.X("x:Q", title=parameter_label, scale=x_scale),
                     y=alt.Y("y:Q", title="Density", scale=y_scale),
-                    tooltip=["label:N", alt.Tooltip("x:Q", format=".3f", title="Median")],
+                    tooltip=["label:N", alt.Tooltip("x:Q", format=".3f", title="Value")],
                 )
             )
+            if median is not None and math.isfinite(median):
+                med_df = pl.DataFrame(
+                    [{"x": float(median), "y": bar_y, "label": "Posterior Median"}]
+                )
+                layers.append(
+                    alt.Chart(med_df)
+                    .mark_point(filled=True, size=65, clip=True)
+                    .encode(
+                        x=alt.X("x:Q", title=parameter_label, scale=x_scale),
+                        y=alt.Y("y:Q", title="Density", scale=y_scale),
+                        tooltip=["label:N", alt.Tooltip("x:Q", format=".3f", title="Median")],
+                    )
+                )
 
-    main_chart = (
-        alt.layer(*layers)
-        .resolve_scale(color="shared")
-        .resolve_legend(color="shared")
-        .properties(width=int(width), height=int(height))
-    )
+        main_chart = (
+            alt.layer(*layers)
+            .resolve_scale(color="shared")
+            .resolve_legend(color="shared")
+            .properties(width=int(width), height=int(height))
+        )
 
     lines_text: list[str] = []
     if bf10 is not None and not math.isnan(bf10) and bf10 >= 0.0:
@@ -484,7 +490,7 @@ def plot_single_density(
 
     line = (
         alt.Chart(df)
-        .mark_line(strokeWidth=2.0)
+        .mark_line(strokeWidth=2.0, clip=True)
         .encode(
             x=alt.X("x:Q", title=x_title, scale=x_scale),
             y=alt.Y("density:Q", title="Density", scale=y_scale),
@@ -504,7 +510,7 @@ def plot_single_density(
     ci_df = pl.DataFrame([{"lo": float(ci_lower), "hi": float(ci_upper), "y": bar_y}])
     layers.append(
         alt.Chart(ci_df)
-        .mark_rule(strokeWidth=2.0)
+        .mark_rule(strokeWidth=2.0, clip=True)
         .encode(
             x=alt.X("lo:Q", title=x_title, scale=x_scale),
             x2="hi:Q",
@@ -519,7 +525,7 @@ def plot_single_density(
     )
     layers.append(
         alt.Chart(ticks_df)
-        .mark_tick(thickness=2.0, size=10, orient="vertical")
+        .mark_tick(thickness=2.0, size=10, orient="vertical", clip=True)
         .encode(
             x=alt.X("x:Q", title=x_title, scale=x_scale),
             y=alt.Y("y:Q", title="Density", scale=y_scale),
@@ -532,7 +538,7 @@ def plot_single_density(
         )
         layers.append(
             alt.Chart(med_df)
-            .mark_point(filled=True, size=65)
+            .mark_point(filled=True, size=65, clip=True)
             .encode(
                 x=alt.X("x:Q", title=x_title, scale=x_scale),
                 y=alt.Y("y:Q", title="Density", scale=y_scale),

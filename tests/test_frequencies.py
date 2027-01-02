@@ -1031,3 +1031,79 @@ def test_layer3_variants_aggregated_and_validation(tmp_path: Path) -> None:
             tmp_path=tmp_path / "bad_binom",
         )
 
+
+def test_bct_stratified_log_or_plots_stratum_titles_and_clipped_marginal_spec(tmp_path: Path):
+    """Stratified 2x2 Poisson BCT emits self-identifying stratum plot titles/IDs and clipped marginal specs."""
+    df_strat = pl.DataFrame(
+        {
+            "treatment": pl.Series(
+                "treatment",
+                ["Drug"] * 20 + ["Control"] * 20 + ["Drug"] * 20 + ["Control"] * 20,
+                dtype=pl.Enum(["Control", "Drug"]),
+            ),
+            "response": pl.Series(
+                "response",
+                ["Failure"] * 5 + ["Success"] * 15
+                + ["Failure"] * 12 + ["Success"] * 8
+                + ["Failure"] * 1 + ["Success"] * 19
+                + ["Failure"] * 10 + ["Success"] * 10,
+                dtype=pl.Enum(["Failure", "Success"]),
+            ),
+            "clinic": pl.Series(
+                "clinic",
+                ["North"] * 40 + ["South"] * 40,
+                dtype=pl.Enum(["North", "South"]),
+            ),
+        }
+    )
+    res = jt.run(
+        contingency_tables_bayesian,
+        df_strat,
+        {
+            "rows": ["treatment"],
+            "columns": ["response"],
+            "layers": [{"name": "Layer 1", "variables": ["clinic"]}],
+            "samplingModel": "poisson",
+            "alternative": "twoSided",
+            "bayesFactorType": "BF01",
+            "priorConcentration": 1.0,
+            "oddsRatio": True,
+            "oddsRatioCiLevel": 0.90,
+            "posteriorOddsRatioPlot": True,
+            "posteriorOddsRatioPlotAdditionalInfo": False,
+            "rowOrder": "descending",
+            "setSeed": True,
+            "seed": 2,
+        },
+        encoded=True,
+        tmp_path=tmp_path / "bct_strat",
+    )
+    jt.assert_valid_document(res.document)
+    jt.assert_no_leaked_tokens(res.document, check_ids=True)
+
+    # Log Odds Ratio table: North ~ -1.41, South ~ -2.55, Total ~ -1.86
+    lor_tbl = next(n for n in res.document.nodes if n.id.startswith("log_odds_"))
+    assert [r["lay_1"] for r in lor_tbl.rows] == ["North", "South", "Total"]
+    assert lor_tbl.columns[0].label == "clinic"
+    assert math.isclose(lor_tbl.rows[0]["value"], -1.413, abs_tol=0.05)
+    assert math.isclose(lor_tbl.rows[1]["value"], -2.547, abs_tol=0.08)
+    assert math.isclose(lor_tbl.rows[2]["value"], -1.867, abs_tol=0.05)
+
+    # 3 distinct stratum-labeled Log Odds Ratio plots with clipped marks and no single-item legend
+    lor_plots = [n for n in res.document.nodes if n.id.startswith("plots/log_or_")]
+    assert len(lor_plots) == 3
+    assert [p.title for p in lor_plots] == [
+        "Log Odds Ratio — treatment × response (clinic = North)",
+        "Log Odds Ratio — treatment × response (clinic = South)",
+        "Log Odds Ratio — treatment × response (clinic = Total)",
+    ]
+    assert [p.id.rsplit("_", 1)[-1] for p in lor_plots] == ["North", "South", "Total"]
+    for p in lor_plots:
+        layers = p.spec.get("layer", [])
+        assert len(layers) >= 4
+        for lay in layers:
+            mk = lay.get("mark")
+            assert isinstance(mk, dict) and mk.get("clip") is True
+            assert "color" not in lay.get("encoding", {})
+
+

@@ -1473,6 +1473,19 @@ def contingency_tables_bayesian(
             row[lk] = lv
         return row
 
+    def _stratum_title_suffix(st: dict[str, Any]) -> str:
+        lvals = st.get("layer_vals") or []
+        if not layer_disps or not lvals:
+            return ""
+        parts = [f"{ld} = {lv}" for ld, lv in zip(layer_disps, lvals)]
+        return f" ({', '.join(parts)})"
+
+    def _stratum_id_suffix(si: int, st: dict[str, Any]) -> str:
+        lvals = st.get("layer_vals") or []
+        if not layer_disps or not lvals:
+            return str(si)
+        return jasp.safe_slug_id(str(si), "_".join(str(v) for v in lvals))
+
     bf_type = opts.bayes_factor_type
     bf_sym = bf_col_label(bf_type, opts.alternative)
     hyp_jg = to_jg_hypothesis(opts.alternative)
@@ -1646,10 +1659,10 @@ def contingency_tables_bayesian(
                                 or_fns.append("Odds ratio for this model not yet implemented.")
                         if opts.posterior_odds_ratio_plot:
                             report.callout(
-                                f"log_or_warn_{tag}_{si}",
+                                f"log_or_warn_{tag}_{_stratum_id_suffix(si, st)}",
                                 "Odds ratio plot for hypergeometric model is not yet implemented.",
                                 level="warning",
-                                title=f"Log Odds Ratio — {r_disp} × {c_disp}",
+                                title=f"Log Odds Ratio — {r_disp} × {c_disp}{_stratum_title_suffix(st)}",
                             )
                         continue
                     lor_draws = ft["log_or_draws"]
@@ -1713,8 +1726,8 @@ def contingency_tables_bayesian(
                             height=opts.plot_height,
                         )
                         report.plot(
-                            f"plots/log_or_{tag}_{si}",
-                            f"Log Odds Ratio — {r_disp} × {c_disp}",
+                            f"plots/log_or_{tag}_{_stratum_id_suffix(si, st)}",
+                            f"Log Odds Ratio — {r_disp} × {c_disp}{_stratum_title_suffix(st)}",
                             spec_or,
                             width=opts.plot_width,
                             height=opts.plot_height,
@@ -1759,10 +1772,10 @@ def contingency_tables_bayesian(
                                 cv_fns.append("Cramer's V for this model not yet implemented.")
                         if opts.cramers_v_plot:
                             report.callout(
-                                f"cramers_v_warn_{tag}_{si}",
+                                f"cramers_v_warn_{tag}_{_stratum_id_suffix(si, st)}",
                                 "Cramer's V plot for hypergeometric model is not yet implemented.",
                                 level="warning",
-                                title=f"Cramer's V — {r_disp} × {c_disp}",
+                                title=f"Cramer's V — {r_disp} × {c_disp}{_stratum_title_suffix(st)}",
                             )
                         continue
                     cv_draws = ft["cramers_v_draws"]
@@ -1795,8 +1808,8 @@ def contingency_tables_bayesian(
                             height=opts.plot_height,
                         )
                         report.plot(
-                            f"plots/cramers_v_{tag}_{si}",
-                            f"Cramer's V — {r_disp} × {c_disp}",
+                            f"plots/cramers_v_{tag}_{_stratum_id_suffix(si, st)}",
+                            f"Cramer's V — {r_disp} × {c_disp}{_stratum_title_suffix(st)}",
                             spec_cv,
                             width=opts.plot_width,
                             height=opts.plot_height,
