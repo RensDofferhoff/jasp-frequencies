@@ -186,6 +186,7 @@ def plot_prior_posterior_at(
                     title=None,
                     sort=curve_dom,
                     scale=alt.Scale(domain=["Posterior", "Prior"], range=[[1, 0], [6, 4]]),
+                    legend=alt.Legend(title=None),
                 ),
                 tooltip=[
                     alt.Tooltip("curve:N", title="Distribution"),
@@ -302,7 +303,9 @@ def plot_prior_posterior_at(
     header = _summary_header(
         lines_text, bf10=bf10, hypothesis=hypothesis, show_pizza=show_pizza, width=width
     )
-    return alt.vconcat(header, main_chart, spacing=6).resolve_scale(color="independent")
+    return alt.vconcat(header, main_chart, spacing=6).resolve_scale(
+        color="independent", shape="independent", strokeDash="independent"
+    )
 
 
 def plot_category_bars(
@@ -546,3 +549,191 @@ def plot_single_density(
             )
         )
     return alt.layer(*layers).properties(width=int(width), height=int(height))
+
+
+def plot_ab_robustness_heatmap(
+    mu_vals: Sequence[float],
+    sigma_vals: Sequence[float],
+    log_bf_vals: Sequence[float],
+    *,
+    bf_label: str = "BF10",
+    width: int = 480,
+    height: int = 320,
+) -> alt.Chart | alt.LayerChart:
+    """2D Bayesian A/B Test robustness heatmap with consistent `log10(BF)` color and cell semantics.
+
+    Both tile fill colors and cell annotations report `log10(BF)` directly (centered at 0 = BF 1),
+    eliminating legend-vs-cell unit ambiguity while showing both `log10(BF)` and raw `BF` in
+    tooltips, with WCAG-calibrated dynamic `#ffffff`/`#0f172a` text colors for Light & Dark modes.
+    """
+    mu_u = sorted({round(float(m), 6) for m in mu_vals})
+    sg_u = sorted({round(float(s), 6) for s in sigma_vals}, reverse=True)
+    if not mu_u or not sg_u:
+        raise ValueError("Robustness heatmap requires non-empty mu and sigma grids.")
+
+    def _fmt_ticks(vals: list[float]) -> list[str]:
+        cand = [f"{v:.2f}" for v in vals]
+        if len(set(cand)) == len(vals):
+            return cand
+        return [f"{v:.3g}" for v in vals]
+
+    mu_labels = _fmt_ticks(mu_u)
+    sg_labels = _fmt_ticks(sg_u)
+    mu_idx = {v: i for i, v in enumerate(mu_u)}
+    sg_idx = {v: i for i, v in enumerate(sg_u)}
+
+    inv_ln10 = 1.0 / math.log(10.0)
+    log10_mat = np.full((len(sg_u), len(mu_u)), np.nan, dtype=np.float64)
+    bf_mat = np.full((len(sg_u), len(mu_u)), np.nan, dtype=np.float64)
+    for m_raw, s_raw, lbf_raw in zip(mu_vals, sigma_vals, log_bf_vals):
+        mi = mu_idx.get(round(float(m_raw), 6))
+        si = sg_idx.get(round(float(s_raw), 6))
+        lv = float(lbf_raw)
+        if mi is not None and si is not None and math.isfinite(lv):
+            log10_mat[si, mi] = lv * inv_ln10
+            bf_mat[si, mi] = math.exp(max(-700.0, min(700.0, lv)))
+
+    fin = log10_mat[np.isfinite(log10_mat)]
+    if fin.size > 0:
+        d_lo, d_hi = float(fin.min()), float(fin.max())
+    else:
+        d_lo, d_hi = -1.0, 1.0
+
+    scale_kw: dict[str, object] = {"scheme": "redblue"}
+    eff_mid: float | None = None
+    if fin.size > 0 and d_lo < 0.0 < d_hi:
+        scale_kw["domainMid"] = 0.0
+        eff_mid = 0.0
+
+    def _tile_text_color(pv: float) -> str:
+        span = d_hi - d_lo
+        if not math.isfinite(pv) or span <= 0.0:
+            return "#0f172a"
+        if eff_mid is not None:
+            half = max(abs(d_hi - eff_mid), abs(eff_mid - d_lo), 1e-12)
+            # In d3 redblue, red darkens faster than blue; calibrate cutoffs for >= 4.5:1 WCAG contrast
+            if pv < eff_mid:
+                return "#ffffff" if (eff_mid - pv) / half >= 0.58 else "#0f172a"
+            return "#ffffff" if (pv - eff_mid) / half >= 0.72 else "#0f172a"
+        rel = (pv - d_lo) / span
+        return "#ffffff" if rel >= 0.65 else "#0f172a"
+
+    bf_lbl = jg.decode_label(str(bf_label))
+    c_title = f"log\u2081\u2080({bf_lbl})"
+    rows: list[dict[str, object]] = []
+    for ri, r_lbl in enumerate(sg_labels):
+        for ci, c_lbl in enumerate(mu_labels):
+            pv = float(log10_mat[ri, ci])
+            bv = float(bf_mat[ri, ci])
+            if math.isfinite(pv):
+                rows.append(
+                    {
+                        "row": r_lbl,
+                        "col": c_lbl,
+                        "plot_val": pv,
+                        "bf_val": bv if math.isfinite(bv) else None,
+                        "text": f"{pv:.2f}",
+                        "text_color": _tile_text_color(pv),
+                    }
+                )
+            else:
+                rows.append(
+                    {
+                        "row": r_lbl,
+                        "col": c_lbl,
+                        "plot_val": None,
+                        "bf_val": None,
+                        "text": "",
+                        "text_color": "#0f172a",
+                    }
+                )
+
+    df = pl.DataFrame(rows)
+    x_enc = alt.X("col:N", title="Prior mean \u03bc\u03c8", sort=mu_labels)
+    y_enc = alt.Y("row:N", title="Prior SD \u03c3\u03c8", sort=sg_labels)
+
+    tiles = (
+        alt.Chart(df)
+        .mark_rect()
+        .encode(
+            x=x_enc,
+            y=y_enc,
+            color=alt.Color(
+                "plot_val:Q",
+                title=c_title,
+                scale=alt.Scale(**scale_kw),
+                legend=alt.Legend(title=c_title, titlePadding=10),
+            ),
+            tooltip=[
+                alt.Tooltip("row:N", title="Prior SD \u03c3\u03c8"),
+                alt.Tooltip("col:N", title="Prior mean \u03bc\u03c8"),
+                alt.Tooltip("plot_val:Q", format=".2f", title=c_title),
+                alt.Tooltip("bf_val:Q", format=".2f", title=bf_lbl),
+            ],
+        )
+    )
+    if len(sg_u) > 10 or len(mu_u) > 10:
+        return tiles.properties(width=int(width), height=int(height))
+
+    labels = (
+        alt.Chart(df)
+        .mark_text(baseline="middle", fontSize=11, fontWeight="bold")
+        .encode(
+            x=x_enc,
+            y=y_enc,
+            text="text:N",
+            color=alt.Color("text_color:N", scale=None, legend=None),
+        )
+    )
+    return (
+        alt.layer(tiles, labels)
+        .resolve_scale(color="independent")
+        .properties(width=int(width), height=int(height))
+    )
+
+
+def plot_ab_prior_density(
+    x: Sequence[float] | np.ndarray,
+    density: Sequence[float] | np.ndarray,
+    *,
+    x_label: str = "Odds Ratio",
+    x_domain: tuple[float, float] | None = None,
+    width: int = 480,
+    height: int = 300,
+) -> alt.LayerChart:
+    """Theme-free Vega-Lite v6 shaded prior density curve extending cleanly across `x_domain`."""
+    x_arr = np.asarray(x, dtype=np.float64)
+    y_arr = np.asarray(density, dtype=np.float64)
+    ok = np.isfinite(x_arr) & np.isfinite(y_arr)
+    x_arr = x_arr[ok]
+    y_arr = y_arr[ok]
+    y_max = float(np.max(y_arr)) if y_arr.size else 1.0
+    x_lbl = jg.decode_label(str(x_label))
+    x_scale = (
+        alt.Scale(domain=[float(x_domain[0]), float(x_domain[1])], nice=False, zero=False)
+        if x_domain is not None
+        else alt.Scale(zero=False)
+    )
+    y_scale = alt.Scale(domain=[0.0, max(y_max * 1.10, 1e-9)])
+    df = pl.DataFrame({"x": x_arr.tolist(), "density": y_arr.tolist()})
+    area = (
+        alt.Chart(df)
+        .mark_area(opacity=0.22, clip=True)
+        .encode(
+            x=alt.X("x:Q", title=x_lbl, scale=x_scale),
+            y=alt.Y("density:Q", title="Density", scale=y_scale),
+        )
+    )
+    line = (
+        alt.Chart(df)
+        .mark_line(strokeWidth=2.0, clip=True)
+        .encode(
+            x=alt.X("x:Q", title=x_lbl, scale=x_scale),
+            y=alt.Y("density:Q", title="Density", scale=y_scale),
+            tooltip=[
+                alt.Tooltip("x:Q", format=".3f", title=x_lbl),
+                alt.Tooltip("density:Q", format=".4f", title="Prior Density"),
+            ],
+        )
+    )
+    return alt.layer(area, line).properties(width=int(width), height=int(height))

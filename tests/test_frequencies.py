@@ -1107,3 +1107,75 @@ def test_bct_stratified_log_or_plots_stratum_titles_and_clipped_marginal_spec(tm
             assert "color" not in lay.get("encoding", {})
 
 
+def test_wave7_bbinom_single_legend_and_abtest_heatmap_and_or_prior(tmp_path: Path) -> None:
+    """Wave 7 P1: bbinom single merged legend, ABTest log10 heatmap consistency, OR prior left tail."""
+    # 1. BinomialTestBayesian prior/posterior plot must resolve strokeDash independently (no duplicate legend)
+    df_bin = pl.DataFrame(
+        {"response": pl.Series(["Failure"] * 18 + ["Success"] * 22, dtype=pl.Enum(["Failure", "Success"]))}
+    )
+    r_bb = jt.run(
+        binomial_test_bayesian,
+        df_bin,
+        {
+            "variables": ["response"],
+            "testValue": "0.4",
+            "alternative": "greater",
+            "priorA": "2",
+            "priorB": "3",
+            "priorPosteriorPlot": True,
+            "priorPosteriorPlotAdditionalInfo": True,
+        },
+        tmp_path=tmp_path / "bbinom_w7",
+    )
+    jt.assert_valid_document(r_bb.document)
+    pp_spec = r_bb.plot("plots/prior_post_1_response_Failure").spec
+    res_scale = pp_spec.get("resolve", {}).get("scale", {})
+    assert res_scale.get("color") == "independent"
+    assert res_scale.get("strokeDash") == "independent"
+
+    # 2. ABTestBayesian robustness heatmap displays log10(BF) matching colorbar + contrast-safe text_color
+    df_ab = pl.DataFrame({"y1": [10, 22], "n1": [30, 60], "y2": [18, 38], "n2": [30, 60]})
+    r_ab = jt.run(
+        ab_test_bayesian,
+        df_ab,
+        {
+            "y1": "y1",
+            "n1": "n1",
+            "y2": "y2",
+            "n2": "n2",
+            "normalPriorMean": -0.2,
+            "normalPriorSd": 0.8,
+            "bfRobustnessPlot": True,
+            "bfRobustnessPlotType": "BF10",
+            "bfRobustnessPlotStepsPriorMean": 3,
+            "bfRobustnessPlotStepsPriorSd": 3,
+            "bfRobustnessPlotLowerPriorMean": -0.5,
+            "bfRobustnessPlotUpperPriorMean": 0.5,
+            "bfRobustnessPlotLowerPriorSd": 0.2,
+            "bfRobustnessPlotUpperPriorSd": 1.0,
+            "priorPlot": True,
+            "priorPlotType": "oddsRatio",
+        },
+        tmp_path=tmp_path / "ab_w7",
+    )
+    jt.assert_valid_document(r_ab.document)
+    rob_spec = r_ab.plot("plots/robustness").spec
+    assert rob_spec["layer"][0]["encoding"]["color"]["title"] == "log\u2081\u2080(BF10)"
+    assert rob_spec["layer"][0]["encoding"]["color"]["legend"]["titlePadding"] >= 8
+    assert rob_spec["layer"][1]["encoding"]["color"]["scale"] is None
+    rob_rows = rob_spec["datasets"][rob_spec["data"]["name"]]
+    for row in rob_rows:
+        assert row["text"] == f"{float(row['plot_val']):.2f}"
+        assert row["text_color"] in ("#ffffff", "#0f172a")
+
+    # 3. ABTestBayesian oddsRatio prior density extends cleanly to (0, 0) instead of truncating mid-air
+    pr_spec = r_ab.plot("plots/prior").spec
+    assert "layer" in pr_spec and len(pr_spec["layer"]) == 2
+    pr_dname = (pr_spec.get("data") or pr_spec["layer"][0].get("data"))["name"]
+    pr_rows = pr_spec["datasets"][pr_dname]
+    assert float(pr_rows[0]["x"]) == 0.0
+    assert float(pr_rows[0]["density"]) == 0.0
+    x_dom = pr_spec["layer"][0]["encoding"]["x"]["scale"]["domain"]
+    assert float(x_dom[0]) == 0.0 and float(x_dom[1]) == 5.0
+
+

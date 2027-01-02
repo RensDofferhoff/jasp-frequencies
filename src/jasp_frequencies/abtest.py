@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 import numpy as np
@@ -12,6 +13,7 @@ import jasp_bayes.abtest as ab
 import jasp_graphs as jg
 
 from ._common import bf_col_label, series_to_numeric
+from .plots import plot_ab_prior_density, plot_ab_robustness_heatmap
 
 AbPlotType = ab.AbPlotType
 AbPriorPlotType = ab.AbPriorPlotType
@@ -52,18 +54,63 @@ class ABTestBayesianOptions(jasp.OptionsModel):
     plot_height: jasp.QmlInt = Field(default=320, ge=50, le=4000)
 
 
+@jasp.step(cache="auto")
+def _ab_or_prior_curve_step(mu_psi: float, sigma_psi: float) -> dict[str, object]:
+    """Compute exact LogNormal prior density for Odds Ratio extending smoothly down to OR -> 0."""
+    mu_f = float(mu_psi)
+    sg_f = float(sigma_psi)
+    # Match Classic abtest::plot_prior 98th-percentile upper limit snapped to pretty axis bounds
+    q_hi = min(100.0, math.exp(mu_f + 2.053748910631823 * sg_f))
+    brks_hi = jg.pretty_breaks(0.0, max(q_hi, 1e-3))
+    x_hi = float(brks_hi[-1]) if len(brks_hi) else max(q_hi, 1.0)
+    q_lo = math.exp(mu_f - 3.8 * sg_f)
+    if q_lo <= 0.15 * x_hi:
+        x_lo = 0.0
+    else:
+        brks_lo = jg.pretty_breaks(q_lo, x_hi)
+        x_lo = max(0.0, float(brks_lo[0])) if len(brks_lo) else max(0.0, q_lo)
+
+    mode_x = math.exp(mu_f - sg_f * sg_f)
+    left_span = min(x_hi, max(2.0 * mode_x, 0.20 * x_hi))
+    grid_main = np.linspace(x_lo, x_hi, 360)
+    grid_left = np.linspace(x_lo, max(x_lo, left_span), 120)
+    xx = np.unique(np.concatenate([grid_left, grid_main]))
+
+    yy = np.zeros_like(xx, dtype=np.float64)
+    pos = xx > 0.0
+    if np.any(pos):
+        xp = xx[pos]
+        z = (np.log(xp) - mu_f) / sg_f
+        yy[pos] = np.exp(-0.5 * z * z) / (xp * sg_f * math.sqrt(2.0 * math.pi))
+    return {"x": xx.tolist(), "prior": yy.tolist(), "x_domain": [x_lo, x_hi]}
+
+
 def _emit_ab_prior_plot(report: jasp.Report, opts: ABTestBayesianOptions) -> None:
     if not opts.prior_plot:
         return
-    curve_data = ab.ab_prior_curve_step(
-        opts.prior_plot_type, opts.normal_prior_mean, opts.normal_prior_sd
-    )
-    spec_pr = ab.plot_ab_prior(
-        curve_data,
-        what=opts.prior_plot_type,
-        width=opts.plot_width,
-        height=opts.plot_height,
-    )
+    if opts.prior_plot_type == "oddsRatio":
+        curve_data = _ab_or_prior_curve_step(
+            opts.normal_prior_mean, opts.normal_prior_sd
+        )
+        dom = curve_data["x_domain"]
+        spec_pr = plot_ab_prior_density(
+            curve_data["x"],  # type: ignore[arg-type]
+            curve_data["prior"],  # type: ignore[arg-type]
+            x_label="Odds Ratio",
+            x_domain=(float(dom[0]), float(dom[1])),  # type: ignore[index]
+            width=opts.plot_width,
+            height=opts.plot_height,
+        )
+    else:
+        curve_data = ab.ab_prior_curve_step(
+            opts.prior_plot_type, opts.normal_prior_mean, opts.normal_prior_sd
+        )
+        spec_pr = ab.plot_ab_prior(
+            curve_data,
+            what=opts.prior_plot_type,
+            width=opts.plot_width,
+            height=opts.plot_height,
+        )
     report.plot(
         "plots/prior",
         "Prior",
@@ -273,9 +320,22 @@ def ab_test_bayesian(
             opts.bf_robustness_plot_steps_prior_mean,
             opts.bf_robustness_plot_steps_prior_sd,
         )
-        spec_rob = ab.build_ab_robustness_chart(
-            rob,
-            bf_type=opts.bf_robustness_plot_type,
+        bf_key_map = {
+            "BF10": "log_bf10",
+            "BF01": "log_bf10",
+            "BF+0": "log_bf_plus_0",
+            "BF0+": "log_bf_plus_0",
+            "BF-0": "log_bf_minus_0",
+            "BF0-": "log_bf_minus_0",
+        }
+        invert_bf = opts.bf_robustness_plot_type in ("BF01", "BF0+", "BF0-")
+        raw_lbfs = rob[bf_key_map[opts.bf_robustness_plot_type]]
+        signed_lbfs = [(-float(lv) if invert_bf else float(lv)) for lv in raw_lbfs]
+        spec_rob = plot_ab_robustness_heatmap(
+            rob["mu"],
+            rob["sigma"],
+            signed_lbfs,
+            bf_label=opts.bf_robustness_plot_type,
             width=opts.plot_width,
             height=opts.plot_height,
         )
